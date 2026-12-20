@@ -115,8 +115,9 @@ dialog::backdrop{background:#04212ad9}
 .gallery .step{top:calc(50% - 20px)}
 .gallery:hover .step{opacity:1}
 .gallery .num{top:auto;bottom:12px;color:#fff}
-.x{position:sticky;top:10px;z-index:3;float:right;margin:10px 10px -54px 0;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:20px;line-height:1;box-shadow:0 2px 12px #0005;cursor:pointer}
-.x.fav{margin-right:8px;font-size:22px}.x.fav[aria-pressed="true"]{background:var(--pink);color:#fff}
+.bar{position:sticky;top:0;z-index:3;height:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 10px}
+.x{flex:none;margin-top:10px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:20px;line-height:1;box-shadow:0 2px 12px #0005;cursor:pointer}
+.x.fav{font-size:22px}.x.fav[aria-pressed="true"]{background:var(--pink);color:#fff}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
 .acts>*{flex:1 1 220px;justify-content:center;text-align:center}
 .body{padding:22px 26px 28px}
@@ -457,8 +458,8 @@ function openCard(id) {
     [T('Срок','Term'), term(x.min_months)], [T('Свет, кВт·ч','Electricity, kWh'), x.power ? `${x.power.toLocaleString(LOC)} ₫` : x.power_state ? T('по госцене, 2 000–4 200 ₫','state tariff, 2,000–4,200 ₫') : ask],
     ...AMEN.map(([k, t]) => [t, yn(x[k]) + by(k)])];
   const pics = x.photos.slice(0, 20);
-  $('#dlg').innerHTML = `<button type="button" class="x" onclick="dlg.close()" aria-label="${T('Закрыть','Close')}">✕</button>
-    <button type="button" class="x fav" data-heart="${esc(x.id)}" aria-pressed="${saved.has(x.id)}" aria-label="${T('Отложить','Save')}">♥</button>
+  $('#dlg').innerHTML = `<div class="bar"><button type="button" class="x fav" data-heart="${esc(x.id)}" aria-pressed="${saved.has(x.id)}" aria-label="${T('Отложить','Save')}">♥</button>
+    <button type="button" class="x" onclick="dlg.close()" aria-label="${T('Закрыть','Close')}">✕</button></div>
     <div class="gallery"><div class="shots">${pics.map((p, i) => `<img src="${esc(p)}" alt="" ${i > 1 ? 'loading="lazy"' : ''}>`).join('')}</div>${pics.length > 1 ? `<span class="num">1 / ${pics.length}</span><button type="button" class="step" data-step="-1" aria-label="${T('Предыдущее фото','Previous photo')}">‹</button><button type="button" class="step" data-step="1" aria-label="${T('Следующее фото','Next photo')}">›</button>` : ''}</div>
     <div class="body"><div class="price">${money(x.price)}</div><h2>${esc(title(x))}</h2>
     <div>${T('Объявление от','Listed on')} ${esc(x.date.split('-').reverse().join('.'))}, ${T('источник','source')}: ${esc(src(x.source))}</div>
