@@ -115,7 +115,7 @@ dialog::backdrop{background:#04212ad9}
 .gallery .step{top:calc(50% - 20px)}
 .gallery:hover .step{opacity:1}
 .gallery .num{top:auto;bottom:12px;color:#fff}
-.bar{position:sticky;top:0;z-index:3;height:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 10px}
+.dbar{position:sticky;top:0;z-index:3;height:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 10px}
 .x{flex:none;margin-top:10px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:20px;line-height:1;box-shadow:0 2px 12px #0005;cursor:pointer}
 .x.fav{font-size:22px}.x.fav[aria-pressed="true"]{background:var(--pink);color:#fff}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
@@ -142,7 +142,11 @@ aside.on{display:block}
 .builder .btn{width:100%;justify-content:center}
 .arrows{display:none}
 }
-@media(min-width:861px){#apply{display:none}}
+#more-filters{width:100%;border:2px dashed var(--coral);border-radius:999px;background:transparent;color:var(--ink);padding:12px 18px;font:inherit;font-weight:600;cursor:pointer}
+#fx{position:sticky;top:0;z-index:2;float:right;width:44px;height:44px;margin:-10px -8px 0 8px;border:0;border-radius:50%;background:var(--coral);color:#fff;font-size:20px;line-height:1;box-shadow:0 2px 12px #0004;cursor:pointer}
+@media(max-width:860px){#open{width:100%;justify-content:center;font-size:14.5px;white-space:nowrap;padding-left:8px;padding-right:8px;background:var(--coral);border-color:var(--coral);color:#fff}}
+aside.flash{box-shadow:0 0 0 4px var(--coral)}
+@media(min-width:861px){#apply,#fx{display:none}}
 @media(prefers-reduced-motion:reduce){.hero .bg{animation:none}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -161,6 +165,7 @@ aside.on{display:block}
   <div class="builder">
     <p><span data-en="I want a place">Ищу жильё</span> <span class="nb"><select id="qdistrict" aria-label="Район" data-en-label="Area"><option value="" data-en="in the Center or North">в Центре или на Севере</option><option value="Центр" data-en="in the Center">в Центре</option><option value="Север" data-en="in the North">на Севере</option></select>,</span> <span data-en="moving in">заезжаю</span> <select id="qpet" aria-label="С кем заезжаю" data-en-label="Pets"><option value="" data-en="without pets">без животных</option><option value="yes" data-en="with a cat or dog">с котом или собакой</option></select> <span data-en="for">на</span> <span class="nb"><select id="qterm" aria-label="На какой срок" data-en-label="Term"></select>,</span> <span data-en="paying up to">плачу до</span> <span class="nb"><select id="qprice" aria-label="Бюджет в месяц" data-en-label="Monthly budget"><option value="" data-en="whatever it takes">сколько понравится</option><option value="7" data-en="7M ₫">7 млн ₫</option><option value="10" data-en="10M ₫">10 млн ₫</option><option value="15" data-en="15M ₫">15 млн ₫</option><option value="20" data-en="20M ₫">20 млн ₫</option><option value="30" data-en="30M ₫">30 млн ₫</option></select>,</span> <span data-en="the sea">море</span> <select id="qsea" aria-label="Расстояние до моря" data-en-label="Distance to the sea"><option value="" data-en="at any distance">хоть где</option><option value="300" data-en="within 300 m">в 300 метрах</option><option value="700" data-en="within 700 m">в 700 метрах</option><option value="1500" data-en="within 1.5 km">в полутора км</option></select></p>
     <a class="btn" id="go" href="#catalog"></a>
+    <button type="button" id="more-filters" data-en="Advanced search by details →">Расширенный поиск по параметрам →</button>
   </div>
 </header>
 
@@ -190,11 +195,11 @@ aside.on{display:block}
 </section>
 
 <main class="catalog" id="catalog">
-  <aside id="filters"><form id="f"></form><button id="apply" class="btn" type="button"></button></aside>
+  <aside id="filters"><button type="button" id="fx" aria-label="Закрыть и сбросить фильтры" data-en-label="Close and reset filters">✕</button><form id="f"></form><button id="apply" class="btn" type="button"></button></aside>
   <section>
     <div class="bar">
       <h2 id="count" aria-live="polite"></h2>
-      <button id="open" class="line" type="button" data-en="Filters">Фильтры</button>
+      <button id="open" class="line" type="button" data-en="Advanced search by details →">Расширенный поиск по параметрам →</button>
       <button id="view" class="line" type="button" data-en="Map">На карте</button>
       <select id="sort" aria-label="Сортировка"><option value="new" data-en="Newest first">Сначала новые</option><option value="cheap" data-en="Cheapest first">Сначала дешевле</option><option value="sea" data-en="Closest to the sea">Ближе к морю</option></select>
       <select id="cur" aria-label="Валюта"><option value="vnd" data-en="dong">донги</option><option value="usd" data-en="≈ US dollars">≈ доллары</option><option value="rub" data-en="≈ rubles">≈ рубли</option></select>
@@ -460,7 +465,7 @@ function openCard(id) {
     [T('Срок','Term'), term(x.min_months)], [T('Свет, кВт·ч','Electricity, kWh'), x.power ? `${x.power.toLocaleString(LOC)} ₫` : x.power_state ? T('по госцене, 2 000–4 200 ₫','state tariff, 2,000–4,200 ₫') : ask],
     ...AMEN.map(([k, t]) => [t, yn(x[k]) + by(k)])];
   const pics = x.photos.slice(0, 20);
-  $('#dlg').innerHTML = `<div class="bar"><button type="button" class="x fav" data-heart="${esc(x.id)}" aria-pressed="${saved.has(x.id)}" aria-label="${T('Отложить','Save')}">♥</button>
+  $('#dlg').innerHTML = `<div class="dbar"><button type="button" class="x fav" data-heart="${esc(x.id)}" aria-pressed="${saved.has(x.id)}" aria-label="${T('Отложить','Save')}">♥</button>
     <button type="button" class="x" onclick="dlg.close()" aria-label="${T('Закрыть','Close')}">✕</button></div>
     <div class="gallery"><div class="shots">${pics.map((p, i) => `<img src="${esc(p)}" alt="" ${i > 1 ? 'loading="lazy"' : ''}>`).join('')}</div>${pics.length > 1 ? `<span class="num">1 / ${pics.length}</span><button type="button" class="step" data-step="-1" aria-label="${T('Предыдущее фото','Previous photo')}">‹</button><button type="button" class="step" data-step="1" aria-label="${T('Следующее фото','Next photo')}">›</button>` : ''}</div>
     <div class="body"><div class="price">${money(x.price)}</div><h2>${esc(title(x))}</h2>
@@ -532,6 +537,15 @@ $('#reel').addEventListener('scroll', tilt, {passive: true});
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => $('#reel').scrollBy({left: b.dataset.go * $('#reel .card').offsetWidth, behavior: 'smooth'}));
 $('#more').onclick = () => { shown += 24; render(); };
 $('#open').onclick = () => $('#filters').classList.add('on');
+// с первого экрана: на телефоне открываем фильтры, на компьютере ведём к боковой панели и подсвечиваем её
+$('#more-filters').onclick = () => {
+  if (innerWidth <= 860) return $('#open').click();
+  $('#catalog').scrollIntoView();
+  $('#filters').classList.add('flash');
+  setTimeout(() => $('#filters').classList.remove('flash'), 1600);
+};
+// крестик: выйти и забыть всё, что понажимали
+$('#fx').onclick = () => { $('#f').reset(); $('#filters').classList.remove('on'); };
 $('#apply').onclick = () => { $('#filters').classList.remove('on'); $('#catalog').scrollIntoView(); };
 $('#view').onclick = () => { $('#map').hidden = !$('#map').hidden; $('#view').textContent = $('#map').hidden ? T('На карте','Map') : T('Списком','List'); render(); };
 const upd = DATA.updated.split('-').reverse().join('.');
