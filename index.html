@@ -116,6 +116,7 @@ dialog::backdrop{background:#04212ad9}
 .gallery:hover .step{opacity:1}
 .gallery .num{top:auto;bottom:12px;color:#fff}
 .x{position:sticky;top:10px;z-index:3;float:right;margin:10px 10px -54px 0;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:20px;line-height:1;box-shadow:0 2px 12px #0005;cursor:pointer}
+.x.fav{margin-right:8px;font-size:22px}.x.fav[aria-pressed="true"]{background:var(--pink);color:#fff}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
 .acts>*{flex:1 1 220px;justify-content:center;text-align:center}
 .body{padding:22px 26px 28px}
@@ -433,6 +434,13 @@ function drawMap() {
 
 const mapUrl = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 const tg = text => `https://t.me/${MANAGER}?text=${encodeURIComponent(text)}`;
+// готовое сообщение, чтобы человеку не пришлось ничего переписывать
+const flatLine = x => `№ ${x.id}: ${title(x)}, ${money(x.price)} ${T('в месяц','a month')}${x.complex ? ', ' + (COMPLEXES.find(c => c[0] === x.complex)?.[1] || x.complex) : ''}`;
+const askOne = x => T(`Здравствуйте! Мне понравилась квартира с вашего сайта.\n\n${flatLine(x)}\n\nПодскажите, пожалуйста, свободна ли она и когда можно заехать?`,
+  `Hello! I like a flat on your website.\n\n${flatLine(x)}\n\nCould you tell me if it is still available and when I can move in?`);
+const askSaved = () => T('Здравствуйте! Мне понравились квартиры с вашего сайта:', 'Hello! I like these flats on your website:') + '\n\n'
+  + [...saved].map(id => { const x = items.find(i => i.id === id); return x ? flatLine(x) : `№ ${id}`; }).join('\n') + '\n\n'
+  + T('Подскажите, пожалуйста, какие из них сейчас свободны?', 'Could you tell me which of them are still available?');
 // кнопка «где это»: пишем прямо, насколько точен адрес
 function where(x) {
   const a = x.addr;
@@ -450,6 +458,7 @@ function openCard(id) {
     ...AMEN.map(([k, t]) => [t, yn(x[k]) + by(k)])];
   const pics = x.photos.slice(0, 20);
   $('#dlg').innerHTML = `<button type="button" class="x" onclick="dlg.close()" aria-label="${T('Закрыть','Close')}">✕</button>
+    <button type="button" class="x fav" data-heart="${esc(x.id)}" aria-pressed="${saved.has(x.id)}" aria-label="${T('Отложить','Save')}">♥</button>
     <div class="gallery"><div class="shots">${pics.map((p, i) => `<img src="${esc(p)}" alt="" ${i > 1 ? 'loading="lazy"' : ''}>`).join('')}</div>${pics.length > 1 ? `<span class="num">1 / ${pics.length}</span><button type="button" class="step" data-step="-1" aria-label="${T('Предыдущее фото','Previous photo')}">‹</button><button type="button" class="step" data-step="1" aria-label="${T('Следующее фото','Next photo')}">›</button>` : ''}</div>
     <div class="body"><div class="price">${money(x.price)}</div><h2>${esc(title(x))}</h2>
     <div>${T('Объявление от','Listed on')} ${esc(x.date.split('-').reverse().join('.'))}, ${T('источник','source')}: ${esc(src(x.source))}</div>
@@ -459,7 +468,7 @@ function openCard(id) {
     ${(EN ? x.en : x.ru) ? `<h3>${T('Описание от хозяина','Description from the owner')}</h3><p class="own">${esc(EN ? x.en : x.ru)}</p>` : ''}
     ${HOUSES[x.complex] ? `<p>${HOUSES[x.complex].about}</p>` : ''}
     <dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
-    <p class="acts"><a class="btn" href="${tg(`${T('Интересует объявление','I am interested in listing')} ${x.id}: ${title(x)}, ${money(x.price)}`)}" target="_blank" rel="noopener">${T('Спросить про эту квартиру','Ask about this place')}</a>
+    <p class="acts"><a class="btn" href="${tg(askOne(x))}" target="_blank" rel="noopener">${T('Спросить про эту квартиру','Ask about this place')}</a>
     <button type="button" class="line" onclick="dlg.close()">${T('Закрыть','Close')}</button></p></div>`;
   $('#dlg').showModal();
   $('#dlg').scrollTop = 0;
@@ -515,7 +524,7 @@ document.addEventListener('click', e => {
     drawSaved();
   } else if (o) openCard(o.dataset.id);
 });
-$('#saved').onclick = () => window.open(tg(T('Подберите, пожалуйста. Мне понравились: ', 'Please help me choose. I liked: ') + [...saved].join(', ')), '_blank', 'noopener');
+$('#saved').onclick = () => window.open(tg(askSaved()), '_blank', 'noopener');
 $('#reel').addEventListener('scroll', tilt, {passive: true});
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => $('#reel').scrollBy({left: b.dataset.go * $('#reel .card').offsetWidth, behavior: 'smooth'}));
 $('#more').onclick = () => { shown += 24; render(); };
