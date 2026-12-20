@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<title>Жильё в Нячанге: подбор по вашим условиям</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Oswald:wght@600;700&family=Pacifico&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:only light;--ocean:#052a35;--lagoon:#0c7d80;--coral:#f0472f;--pink:#e02b78;--sun:#ffc247;--sand:#fdf4e4;--ink:#0b2227;--muted:#57696c;--line:#eadcc0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--sand);color:var(--ink);font:16px/1.45 "Golos Text",system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2,.price{font-family:Oswald,Impact,sans-serif;text-transform:uppercase;line-height:1}
+h2{font-size:clamp(30px,4.4vw,56px);font-style:italic;margin:0}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:14px 26px;background:var(--coral);color:#fff;font-weight:600;text-decoration:none}
+.line{display:inline-flex;border:2px solid currentColor;border-radius:999px;padding:9px 18px;font-weight:600}
+
+.hero{position:relative;min-height:max(640px,92vh);display:flex;flex-direction:column;justify-content:flex-end;gap:26px;padding:24px clamp(16px,4vw,56px) 34px;color:#fff;overflow:hidden;isolation:isolate}
+.hero .bg{position:absolute;inset:0;z-index:-2;background:var(--lagoon) center/cover;animation:land 2.4s cubic-bezier(.2,.7,.2,1) both}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#052a3566 0%,#052a3500 30%,#052a35e6 92%)}
+@keyframes land{from{transform:scale(1.18)}to{transform:scale(1)}}
+h1 b{font-weight:inherit}
+.lang{position:absolute;left:clamp(16px,4vw,56px);top:18px;border:2px solid #fff;border-radius:999px;padding:8px 16px;color:#fff;font-weight:600;background:#052a3566}
+h1{margin:0;font-size:clamp(58px,13vw,200px);font-style:italic;letter-spacing:-.01em;text-shadow:0 6px 40px #052a3599}
+h1 span{display:block;font:400 .56em/1.25 Pacifico,cursive;text-transform:none;font-style:normal;color:var(--sun);transform:rotate(-4deg);transform-origin:left;margin:-.05em 0 0 .7em}
+.builder{background:var(--sand);color:var(--ink);border-radius:28px;padding:20px clamp(16px,2.4vw,32px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;box-shadow:0 30px 60px #052a3566}
+.builder p{margin:0;font-size:clamp(19px,2.1vw,27px);line-height:2;max-width:42ch}
+.nb{white-space:nowrap}
+.where{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-weight:600}
+.own{white-space:pre-line;max-width:65ch;line-height:1.55}
+.builder select{field-sizing:content;border:0;border-bottom:3px solid var(--coral);background:transparent;font-weight:600;padding:0 2px;cursor:pointer}
+.do{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px 22px;counter-reset:n;font-weight:600;font-size:17px;text-shadow:0 2px 12px #052a35}
+.do li{counter-increment:n;display:flex;gap:10px;align-items:flex-start}
+.do li::before,.deal ol li::before{content:counter(n);font:700 20px/1.1 Oswald,sans-serif;font-style:italic;color:var(--sun)}
+.deal{padding:56px clamp(16px,4vw,56px) 60px}
+.deal ol{list-style:none;margin:26px 0 30px;padding:0;counter-reset:n;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:26px 30px}
+.deal ol li{counter-increment:n;border-top:3px solid var(--ink);padding-top:14px}
+.deal ol li::before{font-size:34px;color:var(--coral)}
+.deal h3{margin:6px 0;font-size:19px}
+.deal p{margin:0;color:var(--muted);max-width:46ch}
+.gift{background:var(--ocean);color:#fff;border-radius:28px;padding:26px clamp(18px,2.6vw,34px);margin:0 0 30px}
+.gift h3{margin:0 0 18px;font:700 clamp(24px,3vw,36px)/1.05 Oswald,sans-serif;font-style:italic;text-transform:uppercase;color:var(--sun)}
+.gift ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px 30px}
+.gift b{display:block;font-size:17px;margin-bottom:4px}
+.gift span{color:#c5dcde}
+.credit{position:absolute;right:12px;top:8px;font-size:11px;opacity:.75;color:#fff}
+
+.near{background:var(--ocean);color:#fff;padding:56px 0 34px;overflow:hidden}
+.head{display:flex;gap:16px;align-items:end;justify-content:space-between;padding:0 clamp(16px,4vw,56px);flex-wrap:wrap}
+.arrows button{width:52px;height:52px;border-radius:50%;border:2px solid #fff6;color:#fff;font-size:22px;margin-left:8px}
+#reel{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;padding:36px max(16px,calc(50vw - 190px));perspective:1100px;scrollbar-width:none}
+#reel::-webkit-scrollbar{display:none}
+#reel .card{flex:0 0 min(380px,80vw);scroll-snap-align:center;aspect-ratio:3/4;max-height:500px;will-change:transform}
+
+.card{position:relative;display:block;border-radius:24px;overflow:hidden;background:#123b45 center/cover;color:#fff;text-align:left}
+.card .open{position:absolute;inset:0;width:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:18px;text-align:left;color:#fff;background:linear-gradient(180deg,#0000 35%,#04212ae8)}
+.price{font-size:30px;font-weight:700}
+.card small{display:block;font-size:14px;opacity:.85}
+.card .facts i.when{font-weight:700}
+.card .facts i.later{background:var(--pink);color:#fff}
+.card .facts{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.card .facts i{font-style:normal;font-size:12.5px;background:#fff;color:var(--ink);border-radius:999px;padding:2px 9px}
+.heart{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;background:#fff;color:var(--ink);font-size:22px;line-height:1;z-index:1}
+.heart[aria-pressed=true]{background:var(--pink);color:#fff}
+
+.catalog{padding:56px clamp(16px,4vw,56px) 70px;display:grid;grid-template-columns:310px 1fr;gap:28px;align-items:start}
+aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:#fff;border-radius:26px;padding:22px}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-weight:600;margin-bottom:8px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{cursor:pointer}
+.chips input{position:absolute;opacity:0}
+.chips span{display:block;background:var(--sand);border-radius:999px;padding:7px 13px;font-size:14px}
+.chips input:checked+span{background:var(--lagoon);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--sun)}
+aside select,aside input[type=number]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.check{display:flex;gap:8px;font-size:14px;align-items:flex-start}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.bar h2{margin-right:auto}
+.bar select{border:2px solid var(--line);border-radius:999px;padding:9px 14px;background:#fff}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+#grid .card{aspect-ratio:4/5}
+.card .shots{position:absolute;inset:0;display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:pointer;overscroll-behavior-x:contain}
+.card .shots::-webkit-scrollbar{display:none}
+.card .shots{overflow-y:hidden}
+@media (hover:hover){.card .shots{overflow:hidden}}
+.card .shots img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
+.card.swipe .open{top:auto;padding-top:70px}
+.step{position:absolute;top:calc(50% - 48px);z-index:1;width:40px;height:40px;border:0;border-radius:50%;background:#fffd;color:var(--ink);font-size:24px;line-height:1;cursor:pointer;opacity:0;transition:opacity .15s}
+.step[data-step="-1"]{left:10px}.step[data-step="1"]{right:10px}
+.card:hover .step,.step:focus-visible{opacity:1}
+@media (hover:none){.step{display:none}}
+.num{position:absolute;top:18px;left:14px;z-index:1;pointer-events:none;background:#04212ab0;border-radius:999px;padding:2px 10px;font-size:13px}
+#hint{margin:-8px 0 18px;color:var(--muted);max-width:70ch}
+#more{margin:28px auto 0;display:flex}
+#map{height:74vh;border-radius:26px;z-index:0}
+.pin.near{background:#fff;color:var(--ocean);border:2px dashed var(--ocean)}
+.many{display:flex;width:44px;height:44px;align-items:center;justify-content:center;transform:translate(-50%,-50%);border-radius:50%;background:var(--ocean);color:#fff;border:3px solid #fff;font:700 16px "Golos Text",system-ui}
+.pin{background:var(--ocean);color:#fff;border-radius:999px;padding:3px 9px;font:600 12px "Golos Text",system-ui;white-space:nowrap;display:inline-block;transform:translate(-50%,-50%);border:2px solid #fff}
+#saved{position:fixed;right:16px;bottom:16px;z-index:15;box-shadow:0 12px 30px #052a3566}
+dialog{border:0;border-radius:26px;padding:0;width:min(820px,94vw);max-height:92vh;background:var(--sand);color:var(--ink)}
+dialog::backdrop{background:#04212ad9}
+.shots{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;background:var(--ocean)}
+.shots img{height:min(420px,50vh);scroll-snap-align:start}
+.body{padding:22px 26px 28px}
+.body h2{font-size:30px;margin:6px 0}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 22px}
+dl div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:8px 0}
+dt{color:var(--muted)}dd{margin:0;font-weight:600;text-align:right}
+pre{white-space:pre-wrap;font:14px/1.5 "Golos Text",system-ui;color:var(--muted)}
+#open{display:none}
+footer{background:var(--ocean);color:#b9d3d6;padding:30px clamp(16px,4vw,56px) 90px;font-size:13px}
+@media(max-width:860px){
+.hero{gap:16px}
+.hero::after{background:linear-gradient(180deg,#052a3566 0%,#052a3514 16%,#052a35cc 36%,#052a35f2 100%)}
+.do{grid-template-columns:1fr;gap:6px;font-size:14.5px}
+.do li::before{font-size:17px;min-width:10px}
+.catalog{grid-template-columns:1fr}
+#open{display:inline-flex}
+aside{display:none;position:fixed;inset:0;max-height:none;border-radius:0;z-index:20;padding-bottom:100px}
+aside.on{display:block}
+#apply{position:fixed;left:16px;right:16px;bottom:16px;justify-content:center}
+.builder p{line-height:1.9}
+.builder .btn{width:100%;justify-content:center}
+.arrows{display:none}
+}
+@media(min-width:861px){#apply{display:none}}
+@media(prefers-reduced-motion:reduce){.hero .bg{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="bg" style="background-image:url('https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Nha_Trang_from_under_canopy.jpg/1920px-Nha_Trang_from_under_canopy.jpg')"></div>
+  <button type="button" id="lang" class="lang"></button>
+  <div class="credit" data-en="Photo: Kevin King, CC BY 2.0">Фото: Kevin King, CC BY 2.0</div>
+  <h1><b data-en="A home">Квартира</b> <span data-en="in Nha Trang">в Нячанге</span></h1>
+  <ol class="do">
+    <li data-en="We find options and contact the owner">Ищем варианты и связываемся с хозяином</li>
+    <li data-en="We find out the details and send them to you">Всё узнаём и присылаем вам</li>
+    <li data-en="We guide the deal and help you get the deposit back">Ведём по сделке и учим, как вернуть залог</li>
+    <li data-en="We help on arrival: checklist, eSIM, city guide">Помогаем по прилёте: памятка, eSIM, гайд</li>
+  </ol>
+  <div class="builder">
+    <p><span data-en="I want a place">Ищу жильё</span> <span class="nb"><select id="qdistrict" aria-label="Район" data-en-label="Area"><option value="" data-en="in the Center or North">в Центре или на Севере</option><option value="Центр" data-en="in the Center">в Центре</option><option value="Север" data-en="in the North">на Севере</option></select>,</span> <span data-en="moving in">заезжаю</span> <select id="qpet" aria-label="С кем заезжаю" data-en-label="Pets"><option value="" data-en="without pets">без животных</option><option value="yes" data-en="with a cat or dog">с котом или собакой</option></select> <span data-en="for">на</span> <span class="nb"><select id="qterm" aria-label="На какой срок" data-en-label="Term"></select>,</span> <span data-en="paying up to">плачу до</span> <span class="nb"><select id="qprice" aria-label="Бюджет в месяц" data-en-label="Monthly budget"><option value="" data-en="whatever it takes">сколько понравится</option><option value="7" data-en="7M ₫">7 млн ₫</option><option value="10" data-en="10M ₫">10 млн ₫</option><option value="15" data-en="15M ₫">15 млн ₫</option><option value="20" data-en="20M ₫">20 млн ₫</option><option value="30" data-en="30M ₫">30 млн ₫</option></select>,</span> <span data-en="the sea">море</span> <select id="qsea" aria-label="Расстояние до моря" data-en-label="Distance to the sea"><option value="" data-en="at any distance">хоть где</option><option value="300" data-en="within 300 m">в 300 метрах</option><option value="700" data-en="within 700 m">в 700 метрах</option><option value="1500" data-en="within 1.5 km">в полутора км</option></select></p>
+    <a class="btn" id="go" href="#catalog"></a>
+  </div>
+</header>
+
+<section class="deal">
+  <h2 data-en="What we take on">Что мы берём на себя</h2>
+  <ol>
+    <li><h3 data-en="Find the home">Находим жильё</h3><p data-en="We pick options for your dates and budget and message the owner or their local agent in Vietnamese: is it still free and what is the price for your term.">Подбираем варианты под ваши сроки и бюджет и пишем хозяину или его местному агенту по-вьетнамски: свободно ли и какая цена на ваш срок.</p></li>
+    <li><h3 data-en="Find out everything">Узнаём всё заранее</h3><p data-en="Deposit, electricity and water, internet, pets, what is in the home. We send you the answers and extra photos before you pay anything.">Залог, свет и вода, интернет, животные, что есть в квартире. Присылаем ответы и недостающие фото до того, как вы что-то платите.</p></li>
+    <li><h3 data-en="Explain the deal">Объясняем сделку</h3><p data-en="How it goes step by step, what to check in the agreement, what to photograph at move-in and what to put in writing so the deposit comes back.">Рассказываем по шагам: что проверить в договорённостях, что сфотографировать при заселении и что зафиксировать письменно, чтобы залог вернули.</p></li>
+    <li><h3 data-en="Keep you housed">Страхуем первый день</h3><p data-en="We advise what to confirm before you fly and what to do if something goes wrong at move-in, so you are not left without a place.">Подсказываем, что подтвердить до прилёта и что делать, если при заселении что-то пошло не так, чтобы вы не остались без жилья.</p></li>
+  </ol>
+  <div class="gift">
+    <h3 data-en="Rent with us and you also get">Кто снимает с нами, получает ещё</h3>
+    <ul>
+      <li><b data-en="Arrival checklist">Памятка на прилёт</b><span data-en="How to pass border control, what to fill in and which documents to have at hand.">Как пройти паспортный контроль, что заполнить и какие документы держать под рукой.</span></li>
+      <li><b data-en="Getting to your door">Дорога до дома</b><span data-en="Which apps to use for taxis and everyday things, so you get there and are not left stranded.">Какими приложениями вызвать такси и пользоваться в быту, чтобы доехать и не растеряться.</span></li>
+      <li><b data-en="Help with an eSIM">Помощь с eSIM</b><span data-en="We help you set up mobile internet.">Поможем оформить, чтобы интернет был с первых минут.</span></li>
+      <li><b data-en="A small Nha Trang guide, as a gift">Гайд по Нячангу в подарок</b><span data-en="The best places for photos and for simply enjoying the view, plus useful basics.">Самые красивые места для фото и просто полюбоваться, плюс полезные мелочи в одном месте.</span></li>
+    </ul>
+  </div>
+  <a class="btn" id="ask" target="_blank" rel="noopener" data-en="Message us on Telegram">Написать в Telegram</a>
+</section>
+
+<section class="near">
+  <div class="head"><h2 data-en="Right by the water">У самой воды</h2><div class="arrows"><button type="button" data-go="-1" aria-label="Назад" data-en-label="Back">‹</button><button type="button" data-go="1" aria-label="Вперёд" data-en-label="Next">›</button></div></div>
+  <div id="reel"></div>
+</section>
+
+<main class="catalog" id="catalog">
+  <aside id="filters"><form id="f"></form><button id="apply" class="btn" type="button"></button></aside>
+  <section>
+    <div class="bar">
+      <h2 id="count" aria-live="polite"></h2>
+      <button id="open" class="line" type="button" data-en="Filters">Фильтры</button>
+      <button id="view" class="line" type="button" data-en="Map">На карте</button>
+      <select id="sort" aria-label="Сортировка"><option value="new" data-en="Newest first">Сначала новые</option><option value="cheap" data-en="Cheapest first">Сначала дешевле</option><option value="sea" data-en="Closest to the sea">Ближе к морю</option></select>
+      <select id="cur" aria-label="Валюта"><option value="vnd" data-en="dong">донги</option><option value="usd" data-en="≈ US dollars">≈ доллары</option><option value="rub" data-en="≈ rubles">≈ рубли</option></select>
+    </div>
+    <p id="hint" hidden></p>
+    <div id="grid"></div>
+    <div id="map" hidden></div>
+    <button id="more" class="line" type="button" data-en="Show more">Показать ещё</button>
+  </section>
+</main>
+<footer id="foot"></footer>
+<button id="saved" class="btn" type="button" hidden></button>
+<dialog id="dlg"></dialog>
+<script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>')</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+const MANAGER = 'managerparaev1'; // ник менеджера в Telegram, без @
+const RATE = {usd: 26000, rub: 320}; // донгов за единицу, приблизительно
+const items = DATA.items, $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const EN = new URLSearchParams(location.search).get('lang') === 'en';
+const T = (ru, en) => EN ? en : ru;
+const LOC = EN ? 'en-US' : 'ru';
+const DIST = {'Центр': T('Центр', 'Center'), 'Север': T('Север', 'North')};
+const KIND = {'Квартира': T('Квартира', 'Apartment'), 'Дом': T('Дом', 'House'), 'Комната': T('Комната', 'Room')};
+if (EN) {
+  document.documentElement.lang = 'en';
+  document.title = 'Homes for rent in Nha Trang';
+  document.querySelectorAll('[data-en]').forEach(e => e.textContent = e.dataset.en);
+  document.querySelectorAll('[data-en-label]').forEach(e => e.setAttribute('aria-label', e.dataset.enLabel));
+}
+$('#lang').textContent = T('English', 'Русский');
+$('#ask').href = 'https://t.me/' + MANAGER;
+$('#lang').onclick = () => location.search = EN ? '' : '?lang=en';
+const TERMS = [['', T('любой срок','any term')], ['1', T('1 месяц','1 month')], ['2', T('2 месяца','2 months')], ['3', T('3 месяца','3 months')], ['4', T('всю зиму (4 мес.)','the whole winter (4 mo)')], ['6', T('полгода','half a year')], ['9', T('9 месяцев','9 months')], ['12', T('год','a year')], ['24', T('два года и дольше','two years or more')]];
+
+const chips = (name, title, opts, type = 'checkbox') => `<fieldset><legend>${title}</legend><div class="chips">${opts.map(([v, t], i) =>
+  `<label><input type="${type}" name="${name}" value="${v}" ${type === 'radio' && !i ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>`;
+const select = (name, title, opts) => `<fieldset><legend>${title}</legend><select name="${name}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></fieldset>`;
+const AMEN = [['furnished',T('Мебель','Furnished')],['aircon',T('Кондиционер','Air conditioning')],['washer',T('Стиралка','Washing machine')],['kitchen',T('Кухня','Kitchen')],['balcony',T('Балкон','Balcony')],['lift',T('Лифт','Elevator')],['parking',T('Парковка','Parking')],['pool',T('Бассейн','Pool')],['seaview',T('Вид на море','Sea view')]];
+const any = T('Не важно','Any');
+
+// комплекс узнаём по названию в тексте объявления; в фильтре только те, где сейчас есть квартиры
+const COMPLEXES = [
+  ['oceanus', 'Oceanus', /(?<!gần )oceanus|океанус|viễn triều|vien trieu|\boc[123][ab]?\b/i],
+  ['gold', 'Gold Coast', /gold ?coast|голд ?кост/i],
+  ['mt04', 'Mường Thanh 04 Trần Phú', /mường thà?nh (khánh h|0?4(?!\d))|muong thanh (0?4(?!\d)|khanh)|04 trần phú/i],
+  ['mt60', 'Mường Thanh 60 Trần Phú', /(?<!\d)60 trần phú|(mường|muong) thanh 60(?!\d)/i],
+  ['hud', 'HUD Building', /\bhud\b/i],
+  ['scenia', 'Scenia Bay', /scenia/i],
+  ['champa', 'Champa Island', /champa (island|oasis)/i],
+  ['panorama', 'Panorama', /panorama nha trang|chung cư panorama|панорама/i],
+  ['virgo', 'Virgo', /virgo|вирго/i],
+  ['beachfront', 'Vinpearl Beachfront', /vinpearl (beachfront|condotel)|beachfront condotel|7[68][- ]?80 trần phú/i],
+  ['costa', 'The Costa', /the costa|costa nha trang|32[- ]34 trần phú/i],
+  ['abcentral', 'AB Central Square', /ab central|44 trần phú/i],
+  ['goldsea', 'Gold Sea (The Arena)', /gold sea/i],
+  ['marina', 'Marina Suites', /marina suite/i],
+  ['maple', 'Maple', /\bmaple (hotel|apartment|building)|căn hộ maple/i],
+  ['uplaza', 'Uplaza', /u-?plaza/i],
+  ['ct', 'Дома CT (VCN)', /chung cư (ct[1-9]\b|vcn)/i],
+  ['libera', 'Libera', /libera nha trang/i],
+];
+$('#f').innerHTML =
+  chips('term', T('Планирую жить','I plan to stay'), [['',T('Любой срок','Any term')],['1',T('1 мес.','1 mo')],['2',T('2 мес.','2 mo')],['3',T('3 мес.','3 mo')],['4',T('Зимовка','Winter')],['6',T('Полгода','6 mo')],['9',T('9 мес.','9 mo')],['12',T('Год','1 year')],['24',T('2 года+','2 years+')]], 'radio') +
+  `<fieldset><legend>${T('Заезжаю (число)','Move-in date')}</legend><input type="date" name="from"></fieldset>` +
+  chips('district', T('Район','Area'), Object.entries(DIST)) +
+  chips('complex', T('Жилой комплекс','Building'), COMPLEXES.filter(c => items.some(x => x.complex === c[0])).map(c => [c[0], c[1]])) +
+  chips('kind', T('Тип','Type'), Object.entries(KIND)) +
+  chips('rooms', T('Спален','Bedrooms'), [['0',T('Студия','Studio')],['1','1'],['2','2'],['3','3+']]) +
+  `<fieldset><legend>${T('Цена в месяц до, млн донгов','Max price per month, million dong')}</legend><input type="number" name="price" min="1" placeholder="${T('без ограничения','no limit')}"></fieldset>` +
+  `<fieldset><legend>${T('Площадь от, м²','Min area, m²')}</legend><input type="number" name="area" min="10" placeholder="${T('любая','any')}"></fieldset>` +
+  chips('pets', T('С животными','Pets'), [['',any],['yes',T('Можно','Allowed')]], 'radio') +
+  select('deposit', T('Залог не больше','Deposit no more than'), [['',any],['0',T('Без залога','No deposit')],['1',T('1 месяца','1 month')],['2',T('2 месяцев','2 months')],['3',T('3 месяцев','3 months')]]) +
+  select('sea', T('До моря по прямой','To the sea, straight line'), [['',any],['300',T('до 300 м','up to 300 m')],['700',T('до 700 м','up to 700 m')],['1500',T('до 1,5 км','up to 1.5 km')]]) +
+  select('power', T('Свет за кВт·ч не дороже','Electricity per kWh up to'), [['',any],['3000','3 000 ₫'],['3500','3 500 ₫'],['4000','4 000 ₫']]) +
+  chips('amen', T('Что должно быть','Must have'), AMEN.slice(1)) +
+  chips('who', T('Кто сдаёт','Listed by'), [['',T('Все','Anyone')],['owner',T('Частное лицо','Private person')]], 'radio') +
+  `<fieldset><label class="check"><input type="checkbox" name="unknown" checked> <span>${T('Показывать и те, где это не указано. Уточним у хозяина.','Also show listings that do not say. We will ask the owner.')}</span></label></fieldset>` +
+  `<button type="reset" class="line">${T('Сбросить всё','Reset all')}</button>`;
+$('#qterm').innerHTML = TERMS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+
+let found = [], shown = 24, map, layer, saved = new Set();
+try { saved = new Set(JSON.parse(localStorage.saved || '[]')); } catch {}
+
+function match(x, q) {
+  const unk = q.has('unknown');
+  // нет данных = пропускаем, только если разрешено показывать неуказанное
+  const need = (v, ok) => v === null || v === undefined ? unk : ok(v);
+  const inList = (name, v) => !q.getAll(name).length || need(v, v => q.getAll(name).includes(String(v)));
+  const n = name => q.get(name);
+  const termOk = (v, t) => need(v, v => v <= t);
+  return (!q.has('complex') || q.getAll('complex').includes(x.complex)) && inList('district', x.district) && inList('kind', x.kind) &&
+    inList('rooms', x.rooms == null ? null : Math.min(x.rooms, 3)) &&
+    (!n('price') || x.price <= n('price') * 1e6) &&
+    (!n('area') || need(x.area, v => v >= +n('area'))) &&
+    (!n('pets') || need(x.pets, v => v)) &&
+    (!n('deposit') || need(x.deposit_months, v => v <= +n('deposit'))) &&
+    (!n('term') || termOk(x.min_months, +n('term'))) &&
+    (!n('from') || need(x.free, v => v === 'now' || v <= n('from'))) &&
+    (!n('sea') || need(x.sea_m, v => v <= +n('sea'))) &&
+    (!n('power') || (x.power_state ? +n('power') >= 3000 : need(x.power, v => v <= +n('power')))) &&
+    q.getAll('amen').every(a => need(x[a], v => v)) &&
+    (!n('who') || need(x.agent, v => !v));
+}
+
+// что из выбранного в объявлении не названо: такие идут после подтверждённых, с пометкой «уточним»
+function gaps(x, q) {
+  const out = [], miss = (on, v, name) => { if (on && v == null) out.push(name); };
+  miss(q.get('term'), x.min_months, T('срок','term'));
+  miss(q.get('from'), x.free, T('дата заезда','move-in date'));
+  miss(q.get('pets'), x.pets, T('животных','pets'));
+  miss(q.get('sea'), x.sea_m, T('до моря','distance to sea'));
+  miss(q.get('deposit'), x.deposit_months, T('залог','deposit'));
+  miss(q.get('power'), x.power ?? x.power_state, T('свет','power'));
+  miss(q.get('area'), x.area, T('площадь','area'));
+  miss(q.getAll('rooms').length, x.rooms, T('спальни','bedrooms'));
+  miss(q.get('who'), x.agent, T('кто сдаёт','who lists it'));
+  for (const [k, t] of AMEN) miss(q.getAll('amen').includes(k), x[k], t.toLowerCase());
+  return out;
+}
+const HOUSES = {
+  oceanus: {facts: {lift: true, pool: true, parking: true, sea_m: 100}, about: T('Oceanus (Mường Thanh Viễn Triều): высотные корпуса у пляжа Хон Чонг, через дорогу от моря. В комплексе бассейн, подземная парковка, магазины и кафе внизу. В объявлениях обычно указаны отдельно обслуживание около 700 000 ₫ и Wi-Fi около 275 000 ₫ в месяц. Свет чаще считают по госцене, но некоторые хозяева берут 4 500–5 000 ₫ за кВт·ч.', 'Oceanus (Muong Thanh Vien Trieu): high-rise towers across the road from Hon Chong beach, with a pool, underground parking, shops and cafes. Listings usually charge about 700,000 ₫ management and 275,000 ₫ Wi-Fi a month on top.')},
+  gold: {facts: {lift: true, parking: true}, about: T('Gold Coast: высотный комплекс в центре, 1 Trần Hưng Đạo, есть лифт и парковка.', 'Gold Coast: a high-rise in the centre at 1 Tran Hung Dao, with lifts and parking.')},
+  mt04: {facts: {lift: true}, about: T('Mường Thanh Khánh Hòa: высотный дом в центре, 04 Trần Phú.', 'Muong Thanh Khanh Hoa: a high-rise in the centre at 04 Tran Phu.')},
+};
+items.forEach(x => {
+  x.house = {};
+  for (const [k, v] of Object.entries(HOUSES[x.complex]?.facts || {})) if (x[k] == null) { x[k] = v; x.house[k] = true; }
+});
+const money = v => {
+  const c = $('#cur').value;
+  return c === 'vnd' ? `${(v / 1e6).toLocaleString(LOC, {maximumFractionDigits: 1})}${T(' млн','M')} ₫` :
+    `≈ ${Math.round(v / RATE[c]).toLocaleString(LOC)} ${c === 'usd' ? '$' : '₽'}`;
+};
+const title = x => [x.rooms === 0 ? T('Студия','Studio') : x.rooms ? `${KIND[x.kind]}, ${x.rooms} ${T('сп.','bd')}` : KIND[x.kind], x.area && `${x.area} ${T('м²','m²')}`].filter(Boolean).join(', ');
+const seaText = v => `${v.toLocaleString(LOC)} ${T('м','m')}`;
+const place = x => [DIST[x.district], x.sea_m != null && `${seaText(x.sea_m)} ${T('до моря','to the sea')}`].filter(Boolean).join(', ');
+const months = v => v === 0 ? T('без залога','none') : `${v.toLocaleString(LOC)} ${T('мес.','mo')}`;
+const ask = T('уточним','we will ask');
+const term = v => v == null ? ask : v === 0.25 ? T('от недели','from 1 week') : v === 0 ? T('можно посуточно','daily rent OK') : `${T('от','from')} ${v} ${T('мес.','mo')}`;
+const src = v => v === 'Соцсети' ? T('Соцсети','Social media') : v;
+
+const freeText = v => v === 'now' ? T('свободна сейчас','available now') : v ? `${T('свободна с','available from')} ${new Date(v).toLocaleDateString(LOC, {day: 'numeric', month: 'long'})}` : T('дату заезда уточним','move-in date: we will ask');
+function card(x, q, swipe) {
+  swipe = swipe && x.photos.length > 1;
+  const miss = q ? gaps(x, q) : [];
+  const facts = [x.pets === true && T('можно с животными','pets OK'), x.pets === false && T('без животных','no pets'), x.deposit_months != null && `${T('залог','deposit')} ${months(x.deposit_months)}`,
+    x.min_months != null && term(x.min_months), x.power ? `${T('свет','power')} ${x.power.toLocaleString(LOC)} ₫` : x.power_state && T('свет по госцене','state-rate power'), miss.length && `${T('уточним','we will ask')}: ${miss.join(', ')}`].filter(Boolean);
+  return `<article class="card${swipe ? ' swipe' : ''}" ${x.photos[0] && !swipe ? `style="background-image:url('${esc(x.photos[0])}')"` : ''}>
+    <button type="button" class="heart" data-heart="${esc(x.id)}" aria-pressed="${saved.has(x.id)}" aria-label="${T('Отложить','Save')}">♥</button>
+    ${swipe ? `<div class="shots" data-id="${esc(x.id)}">${x.photos.map((u, i) => `<img ${i ? 'data-src' : 'loading="lazy" src'}="${esc(u)}" alt="">`).join('')}</div>
+    <span class="num">1 / ${x.photos.length}</span><button type="button" class="step" data-step="-1" aria-label="${T('Предыдущее фото','Previous photo')}">‹</button><button type="button" class="step" data-step="1" aria-label="${T('Следующее фото','Next photo')}">›</button>` : ''}
+    <button type="button" class="open" data-id="${esc(x.id)}"><span class="price">${money(x.price)}</span><span>${esc(title(x))}</span><small>${esc(place(x))}</small>
+    <span class="facts"><i class="when${x.free && x.free !== 'now' ? ' later' : ''}">${freeText(x.free)}</i>${facts.map(f => `<i>${f}</i>`).join('')}</span></button></article>`;
+}
+
+function render() {
+  const q = new FormData($('#f'));
+  found = items.filter(x => match(x, q));
+  const s = $('#sort').value;
+  found.sort((a, b) => s === 'cheap' ? a.price - b.price : s === 'sea' ? (a.sea_m ?? 1e9) - (b.sea_m ?? 1e9) : b.date.localeCompare(a.date));
+  const t = q.get('term');
+  // подтверждённые по всем выбранным условиям идут первыми
+  const missing = new Map(found.map(x => [x.id, gaps(x, q).length ? 1 : 0]));
+  found.sort((a, b) => missing.get(a.id) - missing.get(b.id));
+  const sure = found.filter(x => !missing.get(x.id)).length, only = !q.has('unknown');
+  // есть ли вообще выбранные условия, которые объявление может не называть
+  const asked = ['term', 'pets', 'sea', 'deposit', 'power', 'area', 'rooms', 'who', 'amen'].some(n => q.get(n));
+  $('#hint').hidden = !asked || (!only && sure === found.length);
+  if (!$('#hint').hidden) {
+    let text = only ? T('Только квартиры, где выбранное прямо названо.', 'Only listings that state everything you picked.') :
+      T(`Всё выбранное прямо названо в ${sure} из ${found.length}. Остальные идут ниже, уточним у хозяина.`, `${sure} of ${found.length} listings state everything you picked. The rest follow, we will ask the owner.`);
+    if (q.get('term') && +q.get('term') < 1) text += T(' Цены указаны за месяц, цену за недели уточним.', ' Prices are per month, we will ask for the weekly price.');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'line';
+    b.textContent = only ? T('Показать и неуточнённые', 'Also show unconfirmed') : T('Оставить только проверенные', 'Only confirmed');
+    b.onclick = () => { $('#f').elements.unknown.checked = only; shown = 24; render(); };
+    $('#hint').textContent = text;
+    $('#hint').append(' ', b);
+  }
+  $('#count').textContent = found.length ? `${T('Подходит','Matches')}: ${found.length}` : T('Пусто. Ослабьте условия','Nothing found. Loosen the filters');
+  $('#apply').textContent = $('#go').textContent = `${T('Показать','Show')} ${found.length}`;
+  const onMap = !$('#map').hidden;
+  $('#grid').innerHTML = onMap ? '' : found.slice(0, shown).map(x => card(x, q, true)).join('');
+  $('#more').hidden = onMap || found.length <= shown;
+  if (onMap) drawMap();
+}
+
+function drawReel() {
+  const near = items.filter(x => x.sea_m != null && x.photos.length).sort((a, b) => a.sea_m - b.sea_m).slice(0, 12);
+  $('#reel').innerHTML = near.map(x => card(x)).join('');
+  $('#reel').scrollLeft = 2 * ($('#reel .card')?.offsetWidth || 0);
+  tilt();
+}
+function tilt() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = $('#reel'), mid = r.scrollLeft + r.clientWidth / 2;
+  for (const c of r.children) {
+    const d = Math.max(-2, Math.min(2, (c.offsetLeft - r.offsetLeft + c.offsetWidth / 2 - mid) / c.offsetWidth));
+    c.style.transform = `rotateY(${-d * 28}deg) scale(${1 - Math.abs(d) * .12})`;
+    c.style.zIndex = 10 - Math.round(Math.abs(d));
+  }
+}
+
+function drawSaved() {
+  $('#saved').hidden = !saved.size;
+  $('#saved').textContent = `${T('Отправить отложенные','Send saved')}: ${saved.size}`;
+}
+
+// где точных координат нет, ставим метку около комплекса или в центре района, с разбросом по номеру
+const SPOTS = {oceanus: [12.27370, 109.20190], gold: [12.24823, 109.19512], 'Центр': [12.2420, 109.1905], 'Север': [12.2680, 109.1950]};
+// корпуса Oceanus по данным OpenStreetMap
+const BLOCKS = {oc1a: [12.27416, 109.20187], oc1b: [12.27377, 109.20211], oc2a: [12.27320, 109.20186], oc2b: [12.27334, 109.20232], oc3: [12.27326, 109.20136]};
+// без точных координат не разбрасываем: метки стоят в одной точке на суше и собираются в кружок
+function spot(x) {
+  if (x.lat) return [x.lat, x.lon];
+  return x.block ? BLOCKS['oc' + x.block] : SPOTS[x.complex] || SPOTS[x.district];
+}
+function drawMap() {
+  if (!map) {
+    map = L.map('map').setView([12.257, 109.196], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap'}).addTo(map);
+    // близкие метки собираются в кружок с числом квартир
+    layer = L.markerClusterGroup({maxClusterRadius: 45, showCoverageOnHover: false,
+      iconCreateFunction: c => L.divIcon({className: '', iconSize: [0, 0], html: `<span class="many">${c.getChildCount()}</span>`})}).addTo(map);
+  }
+  map.invalidateSize();
+  layer.clearLayers();
+  found.forEach(x => L.marker(spot(x), {icon: L.divIcon({className: '', iconSize: [0, 0], html: `<span class="pin${x.lat ? '' : ' near'}">${money(x.price)}</span>`})})
+    .on('click', () => openCard(x.id)).addTo(layer));
+  $('#count').textContent = `${T('На карте','On the map')}: ${found.length}. ${T('Пунктир — место примерное','Dashed pins are approximate')}`;
+}
+
+const mapUrl = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+const tg = text => `https://t.me/${MANAGER}?text=${encodeURIComponent(text)}`;
+// кнопка «где это»: пишем прямо, насколько точен адрес
+function where(x) {
+  const a = x.addr;
+  if (!a) return `<p class="where">${T('Адрес в объявлении не указан, узнаем у хозяина.','The listing gives no address, we will ask the owner.')}</p>`;
+  const what = a.level === 'house' ? a.label : a.level === 'area' ? `${T('Квартал','Area')} ${a.label}, ${T('дом не указан','building not given')}` : a.level === 'point' ? T('Точка, указанная в объявлении','Pin from the listing') : `${T('Улица','Street')} ${a.label}, ${T('номер дома не указан','house number not given')}`;
+  return `<p class="where"><span>${esc(what)}</span> <a class="btn" href="${mapUrl(a.q)}" target="_blank" rel="noopener">${T('Открыть в Google Картах','Open in Google Maps')}</a></p>`;
+}
+function openCard(id) {
+  const x = items.find(i => i.id === id);
+  const yn = v => v == null ? ask : v ? T('да','yes') : T('нет','no');
+  const by = k => x.house[k] ? ` <small>${T('по дому','building')}</small>` : x.foto?.includes(k) ? ` <small>${T('по фото','from photos')}</small>` : '';
+  const rows = [[T('Район','Area'), DIST[x.district]], [T('До моря по прямой','To the sea'), x.sea_m != null ? seaText(x.sea_m) + by('sea_m') : ask],
+    [T('Животные','Pets'), x.pets == null ? ask : x.pets ? T('можно','allowed') : T('нельзя','not allowed')], [T('Залог','Deposit'), x.deposit_months != null ? months(x.deposit_months) : ask],
+    [T('Срок','Term'), term(x.min_months)], [T('Свет, кВт·ч','Electricity, kWh'), x.power ? `${x.power.toLocaleString(LOC)} ₫` : x.power_state ? T('по госцене, 2 000–4 200 ₫','state tariff, 2,000–4,200 ₫') : ask],
+    ...AMEN.map(([k, t]) => [t, yn(x[k]) + by(k)])];
+  $('#dlg').innerHTML = `<div class="shots">${x.photos.slice(0, 20).map(p => `<img src="${esc(p)}" alt="" loading="lazy">`).join('')}</div>
+    <div class="body"><div class="price">${money(x.price)}</div><h2>${esc(title(x))}</h2>
+    <div>${T('Объявление от','Listed on')} ${esc(x.date.split('-').reverse().join('.'))}, ${T('источник','source')}: ${esc(src(x.source))}</div>
+    <div><b>${freeText(x.free)}</b></div>
+    <div>${x.checked ? `${T('Проверено на площадке','Checked on the source')}: ${new Date(x.checked).toLocaleString(LOC, {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}` : T('Подтвердим у хозяина','We will confirm with the owner')}</div>
+    ${where(x)}
+    ${(EN ? x.en : x.ru) ? `<h3>${T('Описание от хозяина','Description from the owner')}</h3><p class="own">${esc(EN ? x.en : x.ru)}</p>` : ''}
+    ${HOUSES[x.complex] ? `<p>${HOUSES[x.complex].about}</p>` : ''}
+    <dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+    <p><a class="btn" href="${tg(`${T('Интересует объявление','I am interested in listing')} ${x.id}: ${title(x)}, ${money(x.price)}`)}" target="_blank" rel="noopener">${T('Спросить про эту квартиру','Ask about this place')}</a>
+    <button type="button" class="line" onclick="dlg.close()">${T('Закрыть','Close')}</button></p></div>`;
+  $('#dlg').showModal();
+}
+
+// фраза на первом экране и боковые фильтры меняют друг друга
+const PAIRS = [['#qpet', 'pets'], ['#qterm', 'term'], ['#qprice', 'price'], ['#qsea', 'sea']];
+PAIRS.forEach(([sel, name]) => $(sel).onchange = () => {
+  // RadioNodeList.value = '' не отмечает пункт «любой», поэтому радиокнопку ищем сами
+  const radio = [...$('#f').querySelectorAll(`[type=radio][name=${name}]`)];
+  if (radio.length) radio.forEach(r => r.checked = r.value === $(sel).value);
+  else $('#f').elements[name].value = $(sel).value;
+  shown = 24; render(); });
+const boxes = () => [...$('#f').querySelectorAll('[name=district]')];
+$('#qdistrict').onchange = () => { boxes().forEach(b => b.checked = b.value === $('#qdistrict').value); shown = 24; render(); };
+const syncDistrict = () => { const on = boxes().filter(b => b.checked); $('#qdistrict').value = on.length === 1 ? on[0].value : ''; };
+// своё число из фильтров (например, цена 9) добавляем в список фразы, иначе там будет пусто
+const setPhrase = (sel, v) => { const s = $(sel); if (v && ![...s.options].some(o => o.value === v)) s.add(new Option(`${v} ${T('млн','M')} ₫`, v)); s.value = v; };
+$('#f').addEventListener('input', () => { PAIRS.forEach(([sel, name]) => setPhrase(sel, $('#f').elements[name].value)); syncDistrict(); shown = 24; render(); });
+$('#f').addEventListener('reset', () => setTimeout(() => { shown = 24; PAIRS.forEach(([sel]) => $(sel).value = ''); syncDistrict(); render(); }));
+$('#sort').onchange = () => render();
+$('#cur').onchange = () => { drawReel(); render(); };
+// фото в списке листаются без открытия карточки; остальные снимки грузим, только когда человек к ней потянулся
+const wake = e => e.target.closest?.('.card.swipe')?.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; delete i.dataset.src; });
+['pointerover','touchstart','focusin'].forEach(t => document.addEventListener(t, wake, {passive: true}));
+document.addEventListener('scroll', e => {
+  const s = e.target;
+  if (s.classList?.contains('shots') && s.dataset.id) s.parentNode.querySelector('.num').textContent = ` ${Math.round(s.scrollLeft / s.clientWidth) + 1} / ${s.children.length}`;
+}, {capture: true, passive: true});
+document.addEventListener('click', e => {
+  const step = e.target.closest('[data-step]');
+  if (step) {
+    wake(e);
+    const s = step.parentNode.querySelector('.shots');
+    return s.scrollBy({left: step.dataset.step * s.clientWidth, behavior: 'smooth'});
+  }
+  const h = e.target.closest('[data-heart]'), o = e.target.closest('[data-id]');
+  if (h) {
+    const id = h.dataset.heart;
+    saved.has(id) ? saved.delete(id) : saved.add(id);
+    try { localStorage.saved = JSON.stringify([...saved]); } catch {}
+    document.querySelectorAll(`[data-heart="${CSS.escape(id)}"]`).forEach(b => b.setAttribute('aria-pressed', saved.has(id)));
+    drawSaved();
+  } else if (o) openCard(o.dataset.id);
+});
+$('#saved').onclick = () => window.open(tg(T('Подберите, пожалуйста. Мне понравились: ', 'Please help me choose. I liked: ') + [...saved].join(', ')), '_blank', 'noopener');
+$('#reel').addEventListener('scroll', tilt, {passive: true});
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => $('#reel').scrollBy({left: b.dataset.go * $('#reel .card').offsetWidth, behavior: 'smooth'}));
+$('#more').onclick = () => { shown += 24; render(); };
+$('#open').onclick = () => $('#filters').classList.add('on');
+$('#apply').onclick = () => { $('#filters').classList.remove('on'); $('#catalog').scrollIntoView(); };
+$('#view').onclick = () => { $('#map').hidden = !$('#map').hidden; $('#view').textContent = $('#map').hidden ? T('На карте','Map') : T('Списком','List'); render(); };
+const upd = DATA.updated.split('-').reverse().join('.');
+$('#foot').textContent = T(`Прототип, название ещё не выбрано. Центр и Север Нячанга. Обновлено ${upd}. Параметры распознаны из текста объявлений автоматически, перед заселением их нужно подтвердить. Курсы валют приблизительные.`,
+  `Prototype, name not chosen yet. Central and North Nha Trang. Updated ${upd}. Details are read from listing texts automatically and must be confirmed before moving in. Exchange rates are approximate.`);
+render(); drawReel(); drawSaved();
+</script>
+</body>
+</html>
