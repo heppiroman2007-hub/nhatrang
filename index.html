@@ -215,7 +215,9 @@ aside.on{display:block}
 <script>
 const MANAGER = 'managerparaev1'; // ник менеджера в Telegram, без @
 const RATE = {usd: 26000, rub: 320}; // донгов за единицу, приблизительно
-const items = DATA.items, $ = s => document.querySelector(s);
+// квартиры, которые освободятся позже чем через 20 дней, не показываем: отсечка сама сдвигается каждый день
+const SOON = new Date(Date.now() + 20 * 864e5).toLocaleDateString('sv');
+const items = DATA.items.filter(x => !x.free || x.free === 'now' || x.free <= SOON), $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const EN = new URLSearchParams(location.search).get('lang') === 'en';
 const T = (ru, en) => EN ? en : ru;
