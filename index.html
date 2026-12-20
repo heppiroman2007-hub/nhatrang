@@ -22,7 +22,7 @@ h2{font-size:clamp(30px,4.4vw,56px);font-style:italic;margin:0}
 .btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:14px 26px;background:var(--coral);color:#fff;font-weight:600;text-decoration:none}
 .line{display:inline-flex;border:2px solid currentColor;border-radius:999px;padding:9px 18px;font-weight:600}
 
-.hero{position:relative;min-height:max(640px,92vh);display:flex;flex-direction:column;justify-content:flex-end;gap:26px;padding:24px clamp(16px,4vw,56px) 34px;color:#fff;overflow:hidden;isolation:isolate}
+.hero{position:relative;min-height:max(640px,var(--hh,92vh));display:flex;flex-direction:column;justify-content:flex-end;gap:26px;padding:24px clamp(16px,4vw,56px) 34px;color:#fff;overflow:hidden;isolation:isolate}
 .hero .bg{position:absolute;inset:0;z-index:-2;background:var(--lagoon) center/cover;animation:land 2.4s cubic-bezier(.2,.7,.2,1) both}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#052a3566 0%,#052a3500 30%,#052a35e6 92%)}
 @keyframes land{from{transform:scale(1.18)}to{transform:scale(1)}}
@@ -91,8 +91,8 @@ aside select,aside input[type=number]{width:100%;padding:10px 12px;border:1px so
 .card .shots::-webkit-scrollbar{display:none}
 .card .shots{overflow-y:hidden}
 @media (hover:hover){.card .shots{overflow:hidden}}
-.card .shots img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
-.card.swipe .open{top:auto;padding-top:70px}
+.card .shots img{scroll-snap-stop:always;flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
+.card.swipe .open{top:auto;padding-top:70px;pointer-events:none}
 .step{position:absolute;top:calc(50% - 48px);z-index:1;width:40px;height:40px;border:0;border-radius:50%;background:#fffd;color:var(--ink);font-size:24px;line-height:1;cursor:pointer;opacity:0;transition:opacity .15s}
 .step[data-step="-1"]{left:10px}.step[data-step="1"]{right:10px}
 .card:hover .step,.step:focus-visible{opacity:1}
@@ -105,10 +105,19 @@ aside select,aside input[type=number]{width:100%;padding:10px 12px;border:1px so
 .many{display:flex;width:44px;height:44px;align-items:center;justify-content:center;transform:translate(-50%,-50%);border-radius:50%;background:var(--ocean);color:#fff;border:3px solid #fff;font:700 16px "Golos Text",system-ui}
 .pin{background:var(--ocean);color:#fff;border-radius:999px;padding:3px 9px;font:600 12px "Golos Text",system-ui;white-space:nowrap;display:inline-block;transform:translate(-50%,-50%);border:2px solid #fff}
 #saved{position:fixed;right:16px;bottom:16px;z-index:15;box-shadow:0 12px 30px #052a3566}
-dialog{border:0;border-radius:26px;padding:0;width:min(820px,94vw);max-height:92vh;background:var(--sand);color:var(--ink)}
+body:has(dialog[open]){overflow:hidden}
+dialog{border:0;border-radius:26px;padding:0;width:min(820px,94vw);max-height:92vh;max-height:92svh;overscroll-behavior:contain;background:var(--sand);color:var(--ink)}
 dialog::backdrop{background:#04212ad9}
-.shots{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;background:var(--ocean)}
-.shots img{height:min(420px,50vh);scroll-snap-align:start}
+.gallery{position:relative}
+.gallery .shots{display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;background:var(--ocean)}
+.gallery .shots::-webkit-scrollbar{display:none}
+.gallery .shots img{flex:0 0 100%;width:100%;height:420px;height:min(420px,52svh);object-fit:contain;scroll-snap-align:start;scroll-snap-stop:always}
+.gallery .step{top:calc(50% - 20px)}
+.gallery:hover .step{opacity:1}
+.gallery .num{top:auto;bottom:12px;color:#fff}
+.x{position:sticky;top:10px;z-index:3;float:right;margin:10px 10px -54px 0;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:20px;line-height:1;box-shadow:0 2px 12px #0005;cursor:pointer}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.acts>*{flex:1 1 220px;justify-content:center;text-align:center}
 .body{padding:22px 26px 28px}
 .body h2{font-size:30px;margin:6px 0}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 22px}
@@ -372,6 +381,7 @@ function render() {
   $('#apply').textContent = $('#go').textContent = `${T('Показать','Show')} ${found.length}`;
   const onMap = !$('#map').hidden;
   $('#grid').innerHTML = onMap ? '' : found.slice(0, shown).map(x => card(x, q, true)).join('');
+  document.querySelectorAll('#grid .card.swipe').forEach(c => seen.observe(c));
   $('#more').hidden = onMap || found.length <= shown;
   if (onMap) drawMap();
 }
@@ -438,7 +448,9 @@ function openCard(id) {
     [T('Животные','Pets'), x.pets == null ? ask : x.pets ? T('можно','allowed') : T('нельзя','not allowed')], [T('Залог','Deposit'), x.deposit_months != null ? months(x.deposit_months) : ask],
     [T('Срок','Term'), term(x.min_months)], [T('Свет, кВт·ч','Electricity, kWh'), x.power ? `${x.power.toLocaleString(LOC)} ₫` : x.power_state ? T('по госцене, 2 000–4 200 ₫','state tariff, 2,000–4,200 ₫') : ask],
     ...AMEN.map(([k, t]) => [t, yn(x[k]) + by(k)])];
-  $('#dlg').innerHTML = `<div class="shots">${x.photos.slice(0, 20).map(p => `<img src="${esc(p)}" alt="" loading="lazy">`).join('')}</div>
+  const pics = x.photos.slice(0, 20);
+  $('#dlg').innerHTML = `<button type="button" class="x" onclick="dlg.close()" aria-label="${T('Закрыть','Close')}">✕</button>
+    <div class="gallery"><div class="shots">${pics.map((p, i) => `<img src="${esc(p)}" alt="" ${i > 1 ? 'loading="lazy"' : ''}>`).join('')}</div>${pics.length > 1 ? `<span class="num">1 / ${pics.length}</span><button type="button" class="step" data-step="-1" aria-label="${T('Предыдущее фото','Previous photo')}">‹</button><button type="button" class="step" data-step="1" aria-label="${T('Следующее фото','Next photo')}">›</button>` : ''}</div>
     <div class="body"><div class="price">${money(x.price)}</div><h2>${esc(title(x))}</h2>
     <div>${T('Объявление от','Listed on')} ${esc(x.date.split('-').reverse().join('.'))}, ${T('источник','source')}: ${esc(src(x.source))}</div>
     <div><b>${freeText(x.free)}</b></div>
@@ -447,9 +459,10 @@ function openCard(id) {
     ${(EN ? x.en : x.ru) ? `<h3>${T('Описание от хозяина','Description from the owner')}</h3><p class="own">${esc(EN ? x.en : x.ru)}</p>` : ''}
     ${HOUSES[x.complex] ? `<p>${HOUSES[x.complex].about}</p>` : ''}
     <dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
-    <p><a class="btn" href="${tg(`${T('Интересует объявление','I am interested in listing')} ${x.id}: ${title(x)}, ${money(x.price)}`)}" target="_blank" rel="noopener">${T('Спросить про эту квартиру','Ask about this place')}</a>
+    <p class="acts"><a class="btn" href="${tg(`${T('Интересует объявление','I am interested in listing')} ${x.id}: ${title(x)}, ${money(x.price)}`)}" target="_blank" rel="noopener">${T('Спросить про эту квартиру','Ask about this place')}</a>
     <button type="button" class="line" onclick="dlg.close()">${T('Закрыть','Close')}</button></p></div>`;
   $('#dlg').showModal();
+  $('#dlg').scrollTop = 0;
 }
 
 // фраза на первом экране и боковые фильтры меняют друг друга
@@ -468,13 +481,23 @@ const setPhrase = (sel, v) => { const s = $(sel); if (v && ![...s.options].some(
 $('#f').addEventListener('input', () => { PAIRS.forEach(([sel, name]) => setPhrase(sel, $('#f').elements[name].value)); syncDistrict(); shown = 24; render(); });
 $('#f').addEventListener('reset', () => setTimeout(() => { shown = 24; PAIRS.forEach(([sel]) => $(sel).value = ''); syncDistrict(); render(); }));
 $('#sort').onchange = () => render();
+let wide;
+const fixHeight = () => { if (innerWidth !== wide) { wide = innerWidth; document.documentElement.style.setProperty('--hh', Math.round(innerHeight * .92) + 'px'); } };
+fixHeight();
+addEventListener('resize', fixHeight);
+// соседнее фото грузим, как только карточка показалась: первый же свайп идёт по картинке, а не по пустоте
+const seen = new IntersectionObserver(list => list.forEach(e => {
+  const i = e.isIntersecting && e.target.querySelector('img[data-src]');
+  if (i && e.target.querySelectorAll('img[data-src]').length === e.target.querySelectorAll('img').length - 1) { i.src = i.dataset.src; delete i.dataset.src; }
+}), {rootMargin: '200px'});
 $('#cur').onchange = () => { drawReel(); render(); };
 // фото в списке листаются без открытия карточки; остальные снимки грузим, только когда человек к ней потянулся
 const wake = e => e.target.closest?.('.card.swipe')?.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; delete i.dataset.src; });
 ['pointerover','touchstart','focusin'].forEach(t => document.addEventListener(t, wake, {passive: true}));
 document.addEventListener('scroll', e => {
   const s = e.target;
-  if (s.classList?.contains('shots') && s.dataset.id) s.parentNode.querySelector('.num').textContent = ` ${Math.round(s.scrollLeft / s.clientWidth) + 1} / ${s.children.length}`;
+  const n = s.classList?.contains('shots') && s.parentNode.querySelector('.num');
+  if (n) n.textContent = ` ${Math.round(s.scrollLeft / s.clientWidth) + 1} / ${s.children.length}`;
 }, {capture: true, passive: true});
 document.addEventListener('click', e => {
   const step = e.target.closest('[data-step]');
