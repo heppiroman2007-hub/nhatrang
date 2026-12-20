@@ -145,6 +145,11 @@ aside.on{display:block}
 #more-filters{width:100%;border:2px dashed var(--coral);border-radius:999px;background:transparent;color:var(--ink);padding:12px 18px;font:inherit;font-weight:600;cursor:pointer}
 #fx{position:sticky;top:0;z-index:2;float:right;width:44px;height:44px;margin:-10px -8px 0 8px;border:0;border-radius:50%;background:var(--coral);color:#fff;font-size:20px;line-height:1;box-shadow:0 2px 12px #0004;cursor:pointer}
 @media(max-width:860px){#open{width:100%;justify-content:center;font-size:14.5px;white-space:nowrap;padding-left:8px;padding-right:8px;background:var(--coral);border-color:var(--coral);color:#fff}}
+#dock{position:fixed;left:16px;bottom:16px;z-index:15;display:flex;background:var(--ocean);border-radius:999px;box-shadow:0 10px 28px #052a3566}
+#dock[hidden],#dock button[hidden]{display:none}
+#dock button{border:0;border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:600;font-size:15px;white-space:nowrap;padding:14px 22px;cursor:pointer}
+#dock-f,#dock-s{display:none}
+@media(max-width:860px){#dock{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom))}#dock button{flex:1;padding:15px 0}#dock-f,#dock-s{display:block}#dock #dock-f{background:var(--coral)}#saved{display:none}body{padding-bottom:84px}}
 aside.flash{box-shadow:0 0 0 4px var(--coral)}
 @media(min-width:861px){#apply,#fx{display:none}}
 @media(prefers-reduced-motion:reduce){.hero .bg{animation:none}html{scroll-behavior:auto}}
@@ -212,6 +217,7 @@ aside.flash{box-shadow:0 0 0 4px var(--coral)}
 </main>
 <footer id="foot"></footer>
 <button id="saved" class="btn" type="button" hidden></button>
+<nav id="dock" hidden><button type="button" id="up" data-en="↑ Top">↑ Наверх</button><button type="button" id="dock-f" data-en="Filters">Фильтры</button><button type="button" id="dock-s" aria-label="Отправить отложенные" data-en-label="Send saved"></button></nav>
 <dialog id="dlg"></dialog>
 <script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>')</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -413,6 +419,8 @@ function tilt() {
 
 function drawSaved() {
   $('#saved').hidden = !saved.size;
+  $('#dock-s').hidden = !saved.size;
+  $('#dock-s').textContent = `♥ ${saved.size}`;
   $('#saved').textContent = `${T('Отправить отложенные','Send saved')}: ${saved.size}`;
 }
 
@@ -532,6 +540,12 @@ document.addEventListener('click', e => {
     drawSaved();
   } else if (o) openCard(o.dataset.id);
 });
+// панель появляется, когда первый экран остался позади
+const dock = () => { $('#dock').hidden = scrollY < innerHeight * .8; };
+addEventListener('scroll', dock, {passive: true});
+$('#up').onclick = () => scrollTo({top: 0, behavior: 'smooth'});
+$('#dock-f').onclick = () => $('#open').click();
+$('#dock-s').onclick = () => $('#saved').click();
 $('#saved').onclick = () => window.open(tg(askSaved()), '_blank', 'noopener');
 $('#reel').addEventListener('scroll', tilt, {passive: true});
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => $('#reel').scrollBy({left: b.dataset.go * $('#reel .card').offsetWidth, behavior: 'smooth'}));
