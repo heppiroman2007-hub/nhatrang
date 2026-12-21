@@ -309,7 +309,7 @@ $('#f').innerHTML =
   chips('complex', T('Жилой комплекс','Building'), COMPLEXES.filter(c => items.some(x => x.complex === c[0])).map(c => [c[0], c[1]])) +
   chips('kind', T('Тип','Type'), Object.entries(KIND)) +
   chips('rooms', T('Спален','Bedrooms'), [['0',T('Студия','Studio')],['1','1'],['2','2'],['3','3+']]) +
-  `<fieldset><legend>${T('Цена в месяц до, млн донгов','Max price per month, million dong')}</legend><input type="number" name="price" min="1" placeholder="${T('без ограничения','no limit')}"></fieldset>` +
+  `<fieldset><legend>${T('Цена в месяц не дороже','Max price per month')}</legend><select name="price"><option value="">${T('без ограничения','no limit')}</option>${[5,7,8,10,12,14,15,17,20,25,30,40,50].map(v => `<option value="${v}">${v} ${T('млн ₫','M ₫')}</option>`).join('')}</select></fieldset>` +
   `<fieldset><legend>${T('Площадь от, м²','Min area, m²')}</legend><input type="number" name="area" min="10" placeholder="${T('любая','any')}"></fieldset>` +
   chips('pets', T('С животными','Pets'), [['',any],['yes',T('Можно','Allowed')]], 'radio') +
   select('deposit', T('Залог не больше','Deposit no more than'), [['',any],['0',T('Без залога','No deposit')],['1',T('1 месяца','1 month')],['2',T('2 месяцев','2 months')],['3',T('3 месяцев','3 months')]]) +
