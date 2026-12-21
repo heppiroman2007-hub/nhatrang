@@ -600,8 +600,9 @@ $('#fx').onclick = () => { $('#f').reset(); $('#filters').classList.remove('on')
 $('#apply').onclick = () => { $('#filters').classList.remove('on'); $('#catalog').scrollIntoView(); };
 $('#view').onclick = () => { $('#map').hidden = !$('#map').hidden; $('#view').textContent = $('#map').hidden ? T('На карте','Map') : T('Списком','List'); render(); };
 const upd = DATA.updated.split('-').reverse().join('.');
-$('#foot').textContent = T(`Прототип, название ещё не выбрано. Центр и Север Нячанга. Обновлено ${upd}. Параметры распознаны из текста объявлений автоматически, перед заселением их нужно подтвердить. Курсы валют приблизительные.`,
-  `Prototype, name not chosen yet. Central and North Nha Trang. Updated ${upd}. Details are read from listing texts automatically and must be confirmed before moving in. Exchange rates are approximate.`);
+$('#foot').innerHTML = T(`Свой берег. Жильё в Центре и на Севере Нячанга. Обновлено ${upd}. Условия взяты из объявлений, перед заселением мы подтверждаем их у хозяина. Курсы валют приблизительные.`,
+  `Your Shore. Homes in Central and North Nha Trang. Updated ${upd}. Details come from the listings, we confirm them with the owner before you move in. Exchange rates are approximate.`)
+  + `<br><a href="https://t.me/svoybereg_nhatrang" target="_blank" rel="noopener" style="color:inherit">${T('Наш канал в Telegram','Our Telegram channel')}</a>`;
 render(); drawReel(); drawSaved();
 </script>
 </body>
