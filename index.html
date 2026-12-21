@@ -631,6 +631,9 @@ $('#foot').innerHTML = T(`Свой берег. Жильё в Центре и н�
   + `<br><a href="https://t.me/svoybereg_nhatrang" target="_blank" rel="noopener" style="color:inherit">${T('Наш канал в Telegram','Our Telegram channel')}</a>`;
 $('#ask').innerHTML = chats(T('Напишите нам', 'Message us'), '', 'night');
 render(); drawReel(); drawSaved();
+// ссылка из поста в канале ведёт сразу на квартиру: svoyberegnt.com/#N123456
+const linked = location.hash.slice(1);
+if (items.some(i => i.id === linked)) openCard(linked);
 </script>
 </body>
 </html>
