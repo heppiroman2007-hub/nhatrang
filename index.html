@@ -125,6 +125,9 @@ dialog::backdrop{background:#04212ad9}
 .fv .fo b{display:block;font-size:17px}.fv .fo small{display:block;opacity:.75;overflow:hidden;text-overflow:ellipsis}
 .fv .fr{flex:none;border:1px solid #0003;background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.chats{margin:22px 0 14px}.chats>b{display:block;margin-bottom:10px}.chats div{display:flex;flex-wrap:wrap;gap:10px}
+.chats .btn{flex:1 1 150px;justify-content:center}.chats .wa{background:#157a43}.chats .max{background:#4b46d1}
+.chats small{display:block;margin-top:8px;opacity:.75}
 .acts>*{flex:1 1 220px;justify-content:center;text-align:center}
 .body{padding:22px 26px 28px}
 .body h2{font-size:30px;margin:6px 0}
@@ -198,7 +201,7 @@ aside.flash{box-shadow:0 0 0 4px var(--coral)}
       <li><b data-en="A small Nha Trang guide, as a gift">Гайд по Нячангу в подарок</b><span data-en="The best places for photos and for simply enjoying the view, plus useful basics.">Самые красивые места для фото и просто полюбоваться, плюс полезные мелочи в одном месте.</span></li>
     </ul>
   </div>
-  <a class="btn" id="ask" target="_blank" rel="noopener" data-en="Message us on Telegram">Написать в Telegram</a>
+  <div id="ask"></div>
 </section>
 
 <section class="near">
@@ -232,6 +235,8 @@ aside.flash{box-shadow:0 0 0 4px var(--coral)}
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
 const MANAGER = 'managerparaev1'; // ник менеджера в Telegram, без @
+const WHATSAPP = '79141664336';
+const MAX_CHAT = 'https://max.ru/u/f9LHodD0cOJCh0Z0BOsM33e1sgjvyHIzBKAJWOuDo0w-nNCi_sy6x31ZIrA';
 const RATE = {usd: 26000, rub: 320}; // донгов за единицу, приблизительно
 // квартиры, которые освободятся позже чем через 20 дней, не показываем: отсечка сама сдвигается каждый день
 const SOON = new Date(Date.now() + 20 * 864e5).toLocaleDateString('sv');
@@ -249,7 +254,6 @@ if (EN) {
   document.querySelectorAll('[data-en-label]').forEach(e => e.setAttribute('aria-label', e.dataset.enLabel));
 }
 $('#lang').textContent = T('English', 'Русский');
-$('#ask').href = 'https://t.me/' + MANAGER;
 $('#lang').onclick = () => location.search = EN ? '' : '?lang=en';
 const TERMS = [['', T('любой срок','any term')], ['1', T('1 месяц','1 month')], ['2', T('2 месяца','2 months')], ['3', T('3 месяца','3 months')], ['4', T('всю зиму (4 мес.)','the whole winter (4 mo)')], ['6', T('полгода','half a year')], ['9', T('9 месяцев','9 months')], ['12', T('год','a year')], ['24', T('два года и дольше','two years or more')]];
 
@@ -442,8 +446,8 @@ function openSaved() {
       : `<span class="fo">№ ${esc(id)}: ${T('объявления больше нет','listing is gone')}</span>`}
       <button type="button" class="fr" data-unsave="${esc(id)}">${T('Убрать','Remove')}</button></div>`).join('')
       : `<p>${T('Пока пусто. Нажимайте ♥ на карточках, чтобы отложить квартиры.','Nothing yet. Tap ♥ on a flat to save it.')}</p>`}
-    <p class="acts">${list.length ? `<a class="btn" href="${tg(askSaved())}" target="_blank" rel="noopener">${T('Спросить про эти квартиры в Telegram','Ask about these flats in Telegram')}</a>
-      <button type="button" class="line" data-unsave="all">${T('Убрать все','Remove all')}</button>` : ''}
+    ${list.length ? chats(T('Спросить про эти квартиры', 'Ask about these flats'), askSaved()) : ''}
+    <p class="acts">${list.length ? `<button type="button" class="line" data-unsave="all">${T('Убрать все','Remove all')}</button>` : ''}
     <button type="button" class="line" onclick="dlg.close()">${T('Закрыть','Close')}</button></p></div>`;
   if (!$('#dlg').open) $('#dlg').showModal();
   $('#dlg').scrollTop = 0;
@@ -474,7 +478,12 @@ function drawMap() {
 }
 
 const mapUrl = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
-const tg = text => `https://t.me/${MANAGER}?text=${encodeURIComponent(text)}`;
+// три способа написать. MAX не умеет открывать чат с готовым текстом, поэтому копируем его в буфер
+function chats(head, text) {
+  const q = text ? `?text=${encodeURIComponent(text)}` : '';
+  const a = (cls, href, name, copy = '') => `<a class="btn ${cls}" href="${href}" target="_blank" rel="noopener"${copy}>${name}</a>`;
+  return `<div class="chats"><b>${head}</b><div>${a('', `https://t.me/${MANAGER}${q}`, 'Telegram')}${a('wa', `https://wa.me/${WHATSAPP}${q}`, 'WhatsApp')}${a('max', MAX_CHAT, 'MAX', text ? ` data-copy="${esc(text)}"` : '')}</div>${text ? `<small>${T('Для MAX текст сообщения копируется сам: вставьте его в чат.', 'For MAX the message is copied: just paste it into the chat.')}</small>` : ''}</div>`;
+}
 // готовое сообщение, чтобы человеку не пришлось ничего переписывать
 const flatLine = x => `№ ${x.id}: ${title(x)}, ${money(x.price)} ${T('в месяц','a month')}${x.complex ? ', ' + (COMPLEXES.find(c => c[0] === x.complex)?.[1] || x.complex) : ''}`;
 const askOne = x => T(`Здравствуйте! Мне понравилась квартира с вашего сайта.\n\n${flatLine(x)}\n\nПодскажите, пожалуйста, свободна ли она и когда можно заехать?`,
@@ -510,8 +519,8 @@ function openCard(id) {
     ${(EN ? x.en : x.ru) ? `<h3>${T('Описание от хозяина','Description from the owner')}</h3><p class="own">${esc(EN ? x.en : x.ru)}</p>` : ''}
     ${HOUSES[x.complex] ? `<p>${HOUSES[x.complex].about}</p>` : ''}
     <dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
-    <p class="acts"><a class="btn" href="${tg(askOne(x))}" target="_blank" rel="noopener">${T('Спросить про эту квартиру','Ask about this place')}</a>
-    ${back ? `<button type="button" class="line" onclick="openSaved()">← ${T('Избранное','Saved')}</button>` : ''}
+    ${chats(T('Спросить про эту квартиру', 'Ask about this place'), askOne(x))}
+    <p class="acts">${back ? `<button type="button" class="line" onclick="openSaved()">← ${T('Избранное','Saved')}</button>` : ''}
     <button type="button" class="line" onclick="dlg.close()">${T('Закрыть','Close')}</button></p></div>`;
   if (!$('#dlg').open) $('#dlg').showModal();
   $('#dlg').scrollTop = 0;
@@ -552,6 +561,8 @@ document.addEventListener('scroll', e => {
   if (n) n.textContent = ` ${Math.round(s.scrollLeft / s.clientWidth) + 1} / ${s.children.length}`;
 }, {capture: true, passive: true});
 document.addEventListener('click', e => {
+  const c = e.target.closest('[data-copy]');
+  if (c) navigator.clipboard?.writeText(c.dataset.copy).catch(() => {});
   const step = e.target.closest('[data-step]');
   if (step) {
     wake(e);
@@ -603,6 +614,7 @@ const upd = DATA.updated.split('-').reverse().join('.');
 $('#foot').innerHTML = T(`Свой берег. Жильё в Центре и на Севере Нячанга. Обновлено ${upd}. Условия взяты из объявлений, перед заселением мы подтверждаем их у хозяина. Курсы валют приблизительные.`,
   `Your Shore. Homes in Central and North Nha Trang. Updated ${upd}. Details come from the listings, we confirm them with the owner before you move in. Exchange rates are approximate.`)
   + `<br><a href="https://t.me/svoybereg_nhatrang" target="_blank" rel="noopener" style="color:inherit">${T('Наш канал в Telegram','Our Telegram channel')}</a>`;
+$('#ask').innerHTML = chats(T('Напишите нам', 'Message us'));
 render(); drawReel(); drawSaved();
 </script>
 </body>
