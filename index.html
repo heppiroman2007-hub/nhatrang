@@ -484,7 +484,7 @@ const askSaved = () => T('Здравствуйте! Мне понравилис�
 function where(x) {
   const a = x.addr;
   if (!a) return `<p class="where">${T('Адрес в объявлении не указан, узнаем у хозяина.','The listing gives no address, we will ask the owner.')}</p>`;
-  const what = a.level === 'house' ? a.label : a.level === 'area' ? `${T('Квартал','Area')} ${a.label}, ${T('дом не указан','building not given')}` : a.level === 'point' ? T('Точка, указанная в объявлении','Pin from the listing') : `${T('Улица','Street')} ${a.label}, ${T('номер дома не указан','house number not given')}`;
+  const what = a.level === 'house' ? a.label : a.level === 'area' ? `${T('Квартал','Area')} ${a.label}, ${T('дом не указан','building not given')}` : a.level === 'point' ? T('Точка, указанная в объявлении','Pin from the listing') : a.level === 'district' ? `${T('Район','Area')}: ${DIST[a.label] || a.label}. ${T('Точный дом в объявлении не указан, это центр района','The listing gives no exact address, this is the area centre')}` : `${T('Улица','Street')} ${a.label}, ${T('номер дома не указан','house number not given')}`;
   return `<p class="where"><span>${esc(what)}</span> <a class="btn" href="${mapUrl(a.q)}" target="_blank" rel="noopener">${T('Открыть в Google Картах','Open in Google Maps')}</a></p>`;
 }
 function openCard(id) {
