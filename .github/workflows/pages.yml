@@ -8,7 +8,7 @@ jobs:
     environment: {name: github-pages}
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir -p _site/foto && cp index.html data.js _site/ && for z in foto*.zip; do unzip -oq $z -d _site/foto; done
+      - run: mkdir -p _site/foto && cp index.html data.js _site/ && for z in foto*.zip; do unzip -oq $z -d _site/foto; done && if [ -f seo.zip ]; then unzip -oq seo.zip -d _site; fi
       - uses: actions/upload-pages-artifact@v3
         with: {path: _site}
       - uses: actions/deploy-pages@v4
