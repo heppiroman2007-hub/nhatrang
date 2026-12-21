@@ -118,6 +118,11 @@ dialog::backdrop{background:#04212ad9}
 .dbar{position:sticky;top:0;z-index:3;height:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 10px}
 .x{flex:none;margin-top:10px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:20px;line-height:1;box-shadow:0 2px 12px #0005;cursor:pointer}
 .x.fav{font-size:22px}.x.fav[aria-pressed="true"]{background:var(--pink);color:#fff}
+.fv{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #0001}
+.fv .fo{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;background:none;border:0;padding:0;color:inherit;cursor:pointer;font:inherit}
+.fv img{flex:none;width:84px;height:64px;border-radius:12px;object-fit:cover;background:var(--ocean)}
+.fv .fo b{display:block;font-size:17px}.fv .fo small{display:block;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+.fv .fr{flex:none;border:1px solid #0003;background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
 .acts>*{flex:1 1 220px;justify-content:center;text-align:center}
 .body{padding:22px 26px 28px}
@@ -421,7 +426,25 @@ function drawSaved() {
   $('#saved').hidden = !saved.size;
   $('#dock-s').hidden = !saved.size;
   $('#dock-s').textContent = `♥ ${saved.size}`;
-  $('#saved').textContent = `${T('Отправить отложенные','Send saved')}: ${saved.size}`;
+  $('#saved').textContent = `♥ ${T('Избранное','Saved')}: ${saved.size}`;
+}
+
+// список отложенных: можно посмотреть, убрать лишнее и только потом написать
+let fromSaved = false;
+function openSaved() {
+  const list = [...saved].map(id => ({id, x: items.find(i => i.id === id)}));
+  $('#dlg').innerHTML = `<div class="dbar"><span></span><button type="button" class="x" onclick="dlg.close()" aria-label="${T('Закрыть','Close')}">✕</button></div>
+    <div class="body"><h2>${T('Избранное','Saved flats')}${list.length ? `: ${list.length}` : ''}</h2>
+    ${list.length ? list.map(({id, x}) => `<div class="fv">${x
+      ? `<button type="button" class="fo" data-favopen="${esc(id)}"><img src="${esc(x.photos[0] || '')}" alt=""><span><b>${money(x.price)}</b>${esc(title(x))}<small>${esc(place(x))}</small></span></button>`
+      : `<span class="fo">№ ${esc(id)}: ${T('объявления больше нет','listing is gone')}</span>`}
+      <button type="button" class="fr" data-unsave="${esc(id)}">${T('Убрать','Remove')}</button></div>`).join('')
+      : `<p>${T('Пока пусто. Нажимайте ♥ на карточках, чтобы отложить квартиры.','Nothing yet. Tap ♥ on a flat to save it.')}</p>`}
+    <p class="acts">${list.length ? `<a class="btn" href="${tg(askSaved())}" target="_blank" rel="noopener">${T('Спросить про эти квартиры в Telegram','Ask about these flats in Telegram')}</a>
+      <button type="button" class="line" data-unsave="all">${T('Убрать все','Remove all')}</button>` : ''}
+    <button type="button" class="line" onclick="dlg.close()">${T('Закрыть','Close')}</button></p></div>`;
+  if (!$('#dlg').open) $('#dlg').showModal();
+  $('#dlg').scrollTop = 0;
 }
 
 // где точных координат нет, ставим метку около комплекса или в центре района, с разбросом по номеру
@@ -465,7 +488,8 @@ function where(x) {
   return `<p class="where"><span>${esc(what)}</span> <a class="btn" href="${mapUrl(a.q)}" target="_blank" rel="noopener">${T('Открыть в Google Картах','Open in Google Maps')}</a></p>`;
 }
 function openCard(id) {
-  const x = items.find(i => i.id === id);
+  const x = items.find(i => i.id === id), back = fromSaved;
+  fromSaved = false;
   const yn = v => v == null ? ask : v ? T('да','yes') : T('нет','no');
   const by = k => x.house[k] ? ` <small>${T('по дому','building')}</small>` : x.foto?.includes(k) ? ` <small>${T('по фото','from photos')}</small>` : '';
   const rows = [[T('Район','Area'), DIST[x.district]], [T('До моря по прямой','To the sea'), x.sea_m != null ? seaText(x.sea_m) + by('sea_m') : ask],
@@ -485,8 +509,9 @@ function openCard(id) {
     ${HOUSES[x.complex] ? `<p>${HOUSES[x.complex].about}</p>` : ''}
     <dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
     <p class="acts"><a class="btn" href="${tg(askOne(x))}" target="_blank" rel="noopener">${T('Спросить про эту квартиру','Ask about this place')}</a>
+    ${back ? `<button type="button" class="line" onclick="openSaved()">← ${T('Избранное','Saved')}</button>` : ''}
     <button type="button" class="line" onclick="dlg.close()">${T('Закрыть','Close')}</button></p></div>`;
-  $('#dlg').showModal();
+  if (!$('#dlg').open) $('#dlg').showModal();
   $('#dlg').scrollTop = 0;
 }
 
@@ -532,7 +557,17 @@ document.addEventListener('click', e => {
     return s.scrollBy({left: step.dataset.step * s.clientWidth, behavior: 'smooth'});
   }
   const h = e.target.closest('[data-heart]'), o = e.target.closest('[data-id]');
-  if (h) {
+  const u = e.target.closest('[data-unsave]'), fo = e.target.closest('[data-favopen]');
+  if (u) {
+    u.dataset.unsave === 'all' ? saved.clear() : saved.delete(u.dataset.unsave);
+    try { localStorage.saved = JSON.stringify([...saved]); } catch {}
+    document.querySelectorAll('[data-heart]').forEach(b => b.setAttribute('aria-pressed', saved.has(b.dataset.heart)));
+    drawSaved();
+    openSaved();
+  } else if (fo) {
+    fromSaved = true;
+    openCard(fo.dataset.favopen);
+  } else if (h) {
     const id = h.dataset.heart;
     saved.has(id) ? saved.delete(id) : saved.add(id);
     try { localStorage.saved = JSON.stringify([...saved]); } catch {}
@@ -546,7 +581,7 @@ addEventListener('scroll', dock, {passive: true});
 $('#up').onclick = () => scrollTo({top: 0, behavior: 'smooth'});
 $('#dock-f').onclick = () => $('#open').click();
 $('#dock-s').onclick = () => $('#saved').click();
-$('#saved').onclick = () => window.open(tg(askSaved()), '_blank', 'noopener');
+$('#saved').onclick = openSaved;
 $('#reel').addEventListener('scroll', tilt, {passive: true});
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => $('#reel').scrollBy({left: b.dataset.go * $('#reel .card').offsetWidth, behavior: 'smooth'}));
 $('#more').onclick = () => { shown += 24; render(); };
