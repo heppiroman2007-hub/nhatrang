@@ -187,7 +187,8 @@ aside.flash{box-shadow:0 0 0 4px var(--coral)}
 </head>
 <body>
 <!-- Yandex.Metrika --><script>(function(){var off=false;try{off=localStorage.getItem('noym')==='1'}catch(e){}
-if(!off){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');ym(115252999,'init',{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true})}
+if(!off){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');ym(115252999,'init',{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});
+addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.href,g=h.indexOf('t.me/svoybereg_nhatrang')>-1?'channel':h.indexOf('//t.me/')>-1?'write_tg':h.indexOf('//wa.me/')>-1?'write_wa':h.indexOf('//max.ru/')>-1?'write_max':'';if(!g)return;ym(115252999,'reachGoal',g);if(g!=='channel')ym(115252999,'reachGoal','write')},true)}
 var seen=false;try{seen=!!localStorage.getItem('cookie')}catch(e){}if(seen)return;
 addEventListener('DOMContentLoaded',function(){var en=/[?&]lang=en/.test(location.search)||document.title.indexOf('Your Shore')===0,d=document.createElement('div');
 d.id='cookie';d.style.cssText='position:fixed;left:12px;right:12px;bottom:88px;max-width:520px;margin:0 auto;z-index:50;background:#052a35;color:#fff;border-radius:16px;padding:14px 16px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 10px 28px #0006';
@@ -536,6 +537,7 @@ function where(x) {
 }
 function openCard(id) {
   const x = items.find(i => i.id === id), back = fromSaved;
+  window.ym && ym(115252999, 'reachGoal', 'card'); // цель Метрики: открыли квартиру
   fromSaved = false;
   const yn = v => v == null ? ask : v ? T('да','yes') : T('нет','no');
   const by = k => x.house[k] ? ` <small>${T('по дому','building')}</small>` : x.foto?.includes(k) ? ` <small>${T('по фото','from photos')}</small>` : '';
