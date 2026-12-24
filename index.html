@@ -248,7 +248,7 @@ document.body.appendChild(d)})})();</script><!-- /Yandex.Metrika -->
       <h2 id="count" aria-live="polite"></h2>
       <button id="open" class="line" type="button" data-en="Advanced search by details →">Расширенный поиск по параметрам →</button>
       <button id="view" class="line" type="button" data-en="Map">На карте</button>
-      <select id="sort" aria-label="Сортировка"><option value="new" data-en="Newest first">Сначала новые</option><option value="cheap" data-en="Cheapest first">Сначала дешевле</option><option value="sea" data-en="Closest to the sea">Ближе к морю</option></select>
+      <select id="sort" aria-label="Сортировка"><option value="new" data-en="Newest first">Сначала новые</option><option value="cheap" data-en="Cheapest first">Сначала дешевле</option><option value="dear" data-en="Most expensive first">Сначала дорогие</option><option value="sea" data-en="Closest to the sea">Ближе к морю</option></select>
       <select id="cur" aria-label="Валюта"><option value="vnd" data-en="dong">донги</option><option value="usd" data-en="≈ US dollars">≈ доллары</option><option value="rub" data-en="≈ rubles">≈ рубли</option></select>
     </div>
     <p id="hint" hidden></p>
@@ -420,7 +420,7 @@ function render() {
   const q = new FormData($('#f'));
   found = items.filter(x => match(x, q));
   const s = $('#sort').value;
-  found.sort((a, b) => s === 'cheap' ? a.price - b.price : s === 'sea' ? (a.sea_m ?? 1e9) - (b.sea_m ?? 1e9) : b.date.localeCompare(a.date));
+  found.sort((a, b) => s === 'cheap' ? a.price - b.price : s === 'dear' ? b.price - a.price : s === 'sea' ? (a.sea_m ?? 1e9) - (b.sea_m ?? 1e9) : b.date.localeCompare(a.date));
   const t = q.get('term');
   // подтверждённые по всем выбранным условиям идут первыми
   const missing = new Map(found.map(x => [x.id, gaps(x, q).length ? 1 : 0]));
