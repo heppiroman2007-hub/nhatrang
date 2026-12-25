@@ -537,6 +537,8 @@ function where(x) {
   const what = a.level === 'house' ? a.label : a.level === 'area' ? `${T('Квартал','Area')} ${a.label}, ${T('дом не указан','building not given')}` : a.level === 'point' ? T('Точка, указанная в объявлении','Pin from the listing') : a.level === 'district' ? `${T('Район','Area')}: ${DIST[a.label] || a.label}. ${T('Точный дом в объявлении не указан, это центр района','The listing gives no exact address, this is the area centre')}` : `${T('Улица','Street')} ${a.label}, ${T('номер дома не указан','house number not given')}`;
   return `<p class="where"><span>${esc(what)}</span> <a class="btn" href="${mapUrl(a.q)}" target="_blank" rel="noopener">${T('Открыть в Google Картах','Open in Google Maps')}</a></p>`;
 }
+// номер из старой ссылки мог уйти в другую карточку (ту же квартиру выложили ещё раз)
+const flatId = id => (items.find(i => i.id === id) || items.find(i => (i.also || []).includes(id)) || {}).id;
 function openCard(id) {
   const x = items.find(i => i.id === id), back = fromSaved;
   window.ym && ym(115252999, 'reachGoal', 'card'); // цель Метрики: открыли квартиру
@@ -571,7 +573,7 @@ function openCard(id) {
 const bare = () => history.replaceState(null, '', location.pathname + location.search);
 $('#dlg').addEventListener('close', bare);
 // вставили ссылку на другую квартиру в ту же вкладку: страница не перезагружается, открываем сами
-addEventListener('hashchange', () => { const id = location.hash.slice(1); if (items.some(i => i.id === id)) openCard(id); });
+addEventListener('hashchange', () => { const id = flatId(location.hash.slice(1)); if (id) openCard(id); });
 const flatUrl = x => location.origin + location.pathname + location.search + '#' + x.id;
 
 // фраза на первом экране и боковые фильтры меняют друг друга
@@ -666,7 +668,14 @@ $('#ask').innerHTML = chats(T('Напишите нам', 'Message us'), '', 'nig
 render(); drawReel(); drawSaved();
 // ссылка из поста в канале ведёт сразу на квартиру: svoyberegnt.com/#N123456
 const linked = location.hash.slice(1);
-if (items.some(i => i.id === linked)) openCard(linked);
+if (flatId(linked)) openCard(flatId(linked));
+else if (/^N[0-9A-F]{6}$/.test(linked)) {
+  const n = document.createElement('div');
+  n.textContent = T('Эту квартиру уже сняли с сайта. Посмотрите похожие ниже.', 'This flat is no longer listed. See similar ones below.');
+  n.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:460px;margin:auto;padding:14px 18px;border-radius:12px;background:#222;color:#fff;text-align:center;cursor:pointer';
+  n.onclick = () => n.remove();
+  document.body.append(n);
+}
 </script>
 </body>
 </html>
