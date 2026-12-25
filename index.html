@@ -489,6 +489,7 @@ function openSaved() {
     <button type="button" class="line" onclick="dlg.close()">${T('Закрыть','Close')}</button></p></div>`;
   if (!$('#dlg').open) $('#dlg').showModal();
   $('#dlg').scrollTop = 0;
+  history.replaceState(null, '', location.pathname + location.search);
 }
 
 // где точных координат нет, ставим метку около комплекса или в центре района, с разбросом по номеру
@@ -558,12 +559,20 @@ function openCard(id) {
     ${(EN ? x.en : x.ru) ? `<h3>${T('Описание от хозяина','Description from the owner')}</h3><p class="own">${esc(EN ? x.en : x.ru)}</p>` : ''}
     ${HOUSES[x.complex] ? `<p>${HOUSES[x.complex].about}</p>` : ''}
     <dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+    <p class="acts"><button type="button" class="line" data-copy="${esc(flatUrl(x))}" onclick="this.textContent = T('Ссылка скопирована', 'Link copied')">${T('Скопировать ссылку на квартиру', 'Copy link to this place')}</button></p>
     ${chats(T('Спросить про эту квартиру', 'Ask about this place'), askOne(x))}
     <p class="acts">${back ? `<button type="button" class="line" onclick="openSaved()">← ${T('Избранное','Saved')}</button>` : ''}
     <button type="button" class="line" onclick="dlg.close()">${T('Закрыть','Close')}</button></p></div>`;
   if (!$('#dlg').open) $('#dlg').showModal();
   $('#dlg').scrollTop = 0;
+  // в адресной строке всегда ссылка именно на эту квартиру, её и копируют
+  history.replaceState(null, '', '#' + x.id);
 }
+const bare = () => history.replaceState(null, '', location.pathname + location.search);
+$('#dlg').addEventListener('close', bare);
+// вставили ссылку на другую квартиру в ту же вкладку: страница не перезагружается, открываем сами
+addEventListener('hashchange', () => { const id = location.hash.slice(1); if (items.some(i => i.id === id)) openCard(id); });
+const flatUrl = x => location.origin + location.pathname + location.search + '#' + x.id;
 
 // фраза на первом экране и боковые фильтры меняют друг друга
 const PAIRS = [['#qpet', 'pets'], ['#qterm', 'term'], ['#qprice', 'price'], ['#qsea', 'sea']];
