@@ -97,7 +97,8 @@ aside select,aside input[type=number]{width:100%;padding:10px 12px;border:1px so
 .bar h2{margin-right:auto}
 .bar select{border:2px solid var(--line);border-radius:999px;padding:9px 14px;background:#fff}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-#grid .card{aspect-ratio:4/5}
+#grid .card{aspect-ratio:4/5;content-visibility:auto}
+#more{overflow-anchor:none}
 .card .shots{position:absolute;inset:0;display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:pointer;overscroll-behavior-x:contain}
 .card .shots::-webkit-scrollbar{display:none}
 .card .shots{overflow-y:hidden}
@@ -596,17 +597,27 @@ let wide;
 const fixHeight = () => { if (innerWidth !== wide) { wide = innerWidth; document.documentElement.style.setProperty('--hh', Math.round(innerHeight * .92) + 'px'); } };
 fixHeight();
 addEventListener('resize', fixHeight);
-// соседнее фото грузим, как только карточка показалась: первый же свайп идёт по картинке, а не по пустоте
+// фото в списке листаются без открытия карточки. В памяти держим только текущее и следующее:
+// иначе телефон забивается снимками, перезагружает вкладку и выбрасывает человека наверх
+const fill = s => {
+  const upto = Math.round(s.scrollLeft / (s.clientWidth || 1)) + 2;
+  [...s.children].slice(0, upto).forEach(i => { if (i.dataset.src) { i.src = i.dataset.src; delete i.dataset.src; } });
+};
+// карточка уехала далеко от экрана: отпускаем все её фото, при возврате они берутся из кэша
+const drop = s => {
+  [...s.children].forEach(i => { if (i.hasAttribute('src')) { i.dataset.src = i.getAttribute('src'); i.removeAttribute('src'); } });
+  s.scrollLeft = 0;
+};
 const seen = new IntersectionObserver(list => list.forEach(e => {
-  const i = e.isIntersecting && e.target.querySelector('img[data-src]');
-  if (i && e.target.querySelectorAll('img[data-src]').length === e.target.querySelectorAll('img').length - 1) { i.src = i.dataset.src; delete i.dataset.src; }
-}), {rootMargin: '200px'});
+  const s = e.target.querySelector('.shots');
+  if (s) e.isIntersecting ? fill(s) : drop(s);
+}), {rootMargin: '600px 200px'});
 $('#cur').onchange = () => { drawReel(); render(); };
-// фото в списке листаются без открытия карточки; остальные снимки грузим, только когда человек к ней потянулся
-const wake = e => e.target.closest?.('.card.swipe')?.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; delete i.dataset.src; });
+const wake = e => { const s = e.target.closest?.('.card.swipe')?.querySelector('.shots'); if (s) fill(s); };
 ['pointerover','touchstart','focusin'].forEach(t => document.addEventListener(t, wake, {passive: true}));
 document.addEventListener('scroll', e => {
   const s = e.target;
+  if (s.classList?.contains('shots') && s.scrollLeft > 0 && s.closest('.card')) fill(s);
   const n = s.classList?.contains('shots') && s.parentNode.querySelector('.num');
   if (n) n.textContent = ` ${Math.round(s.scrollLeft / s.clientWidth) + 1} / ${s.children.length}`;
 }, {capture: true, passive: true});
@@ -647,7 +658,14 @@ $('#dock-s').onclick = () => $('#saved').click();
 $('#saved').onclick = openSaved;
 $('#reel').addEventListener('scroll', tilt, {passive: true});
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => $('#reel').scrollBy({left: b.dataset.go * $('#reel .card').offsetWidth, behavior: 'smooth'}));
-$('#more').onclick = () => { shown += 24; render(); };
+// дописываем только новые карточки: список не перерисовывается и остаётся на месте
+$('#more').onclick = () => {
+  const q = new FormData($('#f')), from = shown;
+  shown += 24;
+  $('#grid').insertAdjacentHTML('beforeend', found.slice(from, shown).map(x => card(x, q, true)).join(''));
+  [...$('#grid').children].slice(from).forEach(c => c.classList.contains('swipe') && seen.observe(c));
+  $('#more').hidden = found.length <= shown;
+};
 $('#open').onclick = () => $('#filters').classList.add('on');
 // с первого экрана: на телефоне открываем фильтры, на компьютере ведём к боковой панели и подсвечиваем её
 $('#more-filters').onclick = () => {
