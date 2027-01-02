@@ -286,7 +286,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const EN = new URLSearchParams(location.search).get('lang') === 'en';
 const T = (ru, en) => EN ? en : ru;
 const LOC = EN ? 'en-US' : 'ru';
-const DIST = {'Центр': T('Центр', 'Center'), 'Север': T('Север', 'North')};
+const DIST = {'Центр': T('Центр', 'Center'), 'Север': T('Север', 'North'), 'Юг': T('Юг', 'South')};
 const KIND = {'Квартира': T('Квартира', 'Apartment'), 'Дом': T('Дом', 'House'), 'Комната': T('Комната', 'Room')};
 if (EN) {
   document.documentElement.lang = 'en';
@@ -428,6 +428,9 @@ function render() {
   // подтверждённые по всем выбранным условиям идут первыми
   const missing = new Map(found.map(x => [x.id, gaps(x, q).length ? 1 : 0]));
   found.sort((a, b) => missing.get(a.id) - missing.get(b.id));
+  // закреплённые (pin: до какой даты) стоят первыми, пока покупатель не выбрал свою сортировку
+  const pin = x => s === 'new' && x.pin >= new Date().toLocaleDateString('sv') ? 1 : 0;
+  found.sort((a, b) => pin(b) - pin(a));
   const sure = found.filter(x => !missing.get(x.id)).length, only = !q.has('unknown');
   // есть ли вообще выбранные условия, которые объявление может не называть
   const asked = ['term', 'pets', 'sea', 'deposit', 'power', 'area', 'rooms', 'who', 'amen'].some(n => q.get(n));
